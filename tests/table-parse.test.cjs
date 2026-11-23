@@ -310,19 +310,27 @@ test('only reductions in the actual lookahead column are executable',()=>{
   finish(p);assert.equal(p.field('history').children.at(-1).children[1].textContent,'accept');
  }
 });
-test('column widths stay fixed across flavors, action focus and browser-width changes',()=>{
+test('column ratios stay fixed across flavors and scale with the table viewport',()=>{
  const p=setup('s. S ::= A "b"; t. S ::= B; ra. A ::= "a"; rb. B ::= "a";','a');
  const widths=()=>p.field('parse-table').children[0].children[0].children.map(cell=>cell.style.width);
+ p.field('table-scroll').clientWidth=700;p.run('applyColumnWidths()');
  const before=widths(),total=p.field('parse-table').style.width;
  p.field('flavor-lr1').listeners.click();assert.deepEqual(widths(),before);assert.equal(p.field('parse-table').style.width,total);
  key(p,'Enter');assert.deepEqual(widths(),before);
  p.field('flavor-lalr1').listeners.click();assert.deepEqual(widths(),before);
  p.field('flavor-lr0').listeners.click();key(p,'Enter');key(p,'ArrowRight');assert.deepEqual(widths(),before);
- p.field('table-scroll').clientWidth=1200;p.run('renderTable(activeState())');assert.deepEqual(widths(),before);
+ p.field('table-scroll').clientWidth=1400;p.run('renderTable(activeState())');
+ widths().forEach((width,index)=>assert.ok(Math.abs(parseFloat(width)-parseFloat(before[index])*2)<1e-8));
+ assert.equal(p.field('parse-table').style.width,'1400px');
+ p.field('table-scroll').clientWidth=350;p.run('applyColumnWidths()');
+ widths().forEach((width,index)=>assert.ok(Math.abs(parseFloat(width)-parseFloat(before[index])/2)<1e-8));
+ assert.equal(p.field('parse-table').style.width,'350px');
 });
 test('table columns support pointer and keyboard resizing without changing parsing history',()=>{
  const p=setup('s. S ::= "a";','a');key(p,'Enter');
+ const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,`${actual} ≈ ${expected}`);
  const header=()=>p.field('parse-table').children[0].children[0].children;
+ p.field('table-scroll').clientWidth=800;p.run('applyColumnWidths()');
  const before=header().map(cell=>cell.style.width),total=parseFloat(p.field('parse-table').style.width);
  const handle=header()[1].children.at(-1),box=p.field('table-scroll');
  const classes=new Set();box.classList={add:name=>classes.add(name),remove:name=>classes.delete(name)};
@@ -331,16 +339,18 @@ test('table columns support pointer and keyboard resizing without changing parsi
  handle.listeners.pointerdown({...event,button:0,pointerId:42,clientX:100});
  assert.equal(capture,42);assert.ok(classes.has('column-resizing'));
  handle.listeners.pointermove({clientX:160});
- assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+60);
- assert.equal(parseFloat(p.field('parse-table').style.width),total+60);
- assert.equal(header()[0].style.width,before[0]);assert.equal(header()[2].style.width,before[2]);
+ near(parseFloat(header()[1].style.width),parseFloat(before[1])+60);
+ assert.equal(parseFloat(p.field('parse-table').style.width),total);
+ near(parseFloat(header()[0].style.width),parseFloat(before[0]));near(parseFloat(header()[2].style.width),parseFloat(before[2])-60);
  handle.listeners.pointerup();assert.ok(!classes.has('column-resizing'));
- handle.listeners.pointermove({clientX:180});assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+60);
+ handle.listeners.pointermove({clientX:180});near(parseFloat(header()[1].style.width),parseFloat(before[1])+60);
  let stopped=false;handle.listeners.keydown({...event,key:'ArrowLeft',stopPropagation(){stopped=true}});
- assert.ok(stopped);assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+52);
- handle.listeners.keydown({...event,key:'ArrowRight',shiftKey:true});assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+84);
+ assert.ok(stopped);near(parseFloat(header()[1].style.width),parseFloat(before[1])+52);
+ handle.listeners.keydown({...event,key:'ArrowRight',shiftKey:true});near(parseFloat(header()[1].style.width),parseFloat(before[1])+84);
  assert.equal(p.run('game.cursor'),1);assert.equal(p.run('game.played.length'),1);
- p.field('flavor-lr1').listeners.click();assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+84);
- p.run("resizeTableColumn(tableColumnKey(game.table.tokenColumns[0]),1)");assert.equal(header()[1].style.width,'48px');
+ p.field('flavor-lr1').listeners.click();near(parseFloat(header()[1].style.width),parseFloat(before[1])+84);
+ p.run("resizeTableColumn(tableColumnKey(game.table.tokenColumns[0]),1)");near(parseFloat(header()[1].style.width),48);
  assert.equal(header()[1].children.at(-1).attributes['aria-valuenow'],'48');
+ p.field('table-scroll').clientWidth=1600;p.run('applyColumnWidths()');
+ near(parseFloat(header()[1].style.width),96);assert.equal(p.field('parse-table').style.width,'1600px');
 });
