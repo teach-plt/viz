@@ -14,7 +14,7 @@
 
 .action-divider{position:absolute;z-index:5;top:0;bottom:0;right:calc(var(--action-width) + var(--scrollbar-width) - 5px);width:9px;cursor:col-resize;touch-action:none;outline:none}.action-divider:hover::after,.action-divider:focus-visible::after,.history-panel.resizing .action-divider::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px;background:var(--red)}
 
-.game{--history-share:40%}.panels{flex:0 0 var(--history-share)}.table-area{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line)}.table-divider{position:absolute;left:0;right:0;top:-5px;height:9px;z-index:6;cursor:row-resize;touch-action:none;outline:0}.table-divider:hover::after,.table-divider:focus-visible::after,.game.table-resizing .table-divider::after{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--red)}.game.table-resizing,.game.table-resizing *{cursor:row-resize!important;user-select:none}.table-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;outline:0}.table-scroll:focus-visible{box-shadow:inset 0 0 0 2px #b9383860}table{border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{padding:5px 9px;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}.state-conflict{color:var(--red)}.conflict{color:var(--red)}.shift-cell{background:#fdfcf9}.table-pointer{display:inline-block;width:18px;color:var(--red);font-size:12px}.table-action{display:inline-block;border:0;border-radius:3px;min-height:0;padding:0 5px;font:inherit;letter-spacing:normal;background:transparent;cursor:default}.table-action.available{background:var(--wash);cursor:pointer;color:var(--red)}td.available{background:var(--wash)}.table-action.selected{outline:2px solid var(--red);outline-offset:1px}.table-action.available:hover{background:#f6d9d3}.stack sup{color:var(--red);font-size:11px;line-height:0;padding:0 3px}.state-row{cursor:pointer}.state-row:focus-visible{outline:2px solid var(--red);outline-offset:-2px}.state-row.accepted .pointer,.action.accept-action{color:#29744e}
+.game{--history-share:40%}.panels{flex:0 0 var(--history-share)}.table-area{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line)}.table-divider{position:absolute;left:0;right:0;top:-5px;height:9px;z-index:6;cursor:row-resize;touch-action:none;outline:0}.table-divider:hover::after,.table-divider:focus-visible::after,.game.table-resizing .table-divider::after{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--red)}.game.table-resizing,.game.table-resizing *{cursor:row-resize!important;user-select:none}.table-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;outline:0}.table-scroll:focus-visible{box-shadow:inset 0 0 0 2px #b9383860}table{border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{padding:5px 9px;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}.state-conflict{color:var(--red)}.shift-cell{background:#fdfcf9}.cell-conflict{background:var(--wash)}.table-pointer{display:inline-block;width:18px;color:var(--red);font-size:12px}.table-action{display:inline-block;border:0;border-radius:3px;min-height:0;padding:0 5px;font:inherit;letter-spacing:normal;background:transparent;cursor:default}.table-action.available{cursor:pointer;color:var(--red)}.table-action.selected{outline:2px solid var(--red);outline-offset:1px}.table-action:hover{background:transparent}.stack sup{color:var(--red);font-size:11px;line-height:0;padding:0 3px}.state-row{cursor:pointer}.state-row:focus-visible{outline:2px solid var(--red);outline-offset:-2px}.state-row.accepted .pointer,.action.accept-action{color:#29744e}
 .flavor-selector{display:flex;flex-shrink:0;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.flavor-selector button{min-height:0;padding:8px 11px;border:0;border-right:1px solid var(--line);border-radius:0;white-space:nowrap;font-size:11px;letter-spacing:0}.flavor-selector button:last-child{border-right:0}.flavor-selector button[aria-pressed="true"]{color:var(--red);background:#e9e4dc;box-shadow:inset 0 2px 4px #292b3224}.flavor-selector button:focus-visible{outline-offset:-3px}.header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:650px){header{gap:12px}.flavor-selector button{padding:7px 8px}}
 </style>
 <script src="lr-core.js"></script>
@@ -141,10 +141,10 @@ function buildTable(grammar) {
     transitions:new Map([...state.transitions.values()].map(t=>{const symbol=sourceSymbol(t.symbol);return [symbolKey(symbol),{symbol,to:t.to}];})),
     reductions:[...state.reductions.keys()],
     reductionLookaheads:new Map([...state.reductions.keys()].map(r=>[r,LR0.reductionLookaheads(model,state,r)?.map(terminalKey)||null])),
-    reductionTexts:new Map([...state.reductions.keys()].map(r=>[r,LR0.reductionText(model,state,r)])),
     conflict:LR0.conflict(model,state)
   }));
   const table={states,terminals:lrGrammar.terminals.map(sourceSymbol),nonterminals:lrGrammar.nonterminals.map(sourceSymbol)};
+  table.tokenColumns=[...table.terminals,{kind:'eof',value:'$'}];
   // Compare actual action cells, including their lookahead domains, not the flavor name.
   const allTokens=[...table.terminals.map(symbolKey),LR0.EOF].sort();
   table.signature=JSON.stringify(states.map(s=>({transitions:[...s.transitions],reductions:s.reductions.map(r=>[r,[...(s.reductionLookaheads.get(r)||allTokens)].sort()])})));
@@ -243,12 +243,10 @@ function execute(id) {
 function renderTable(active) {
   const head=element('thead'), header=element('tr'), body=element('tbody');
   const table=game.table;
-  for (const title of ['State','Reduce']) {
-    const cell=element('th','',title);cell.scope='col';if(title==='Reduce')cell.title='Parser reduces with given rule';header.append(cell);
-  }
-  for (const symbol of table ? [...table.terminals,...table.nonterminals] : []) {
+  const stateHeading=element('th','','State');stateHeading.scope='col';header.append(stateHeading);
+  for (const symbol of table ? [...table.tokenColumns,...table.nonterminals] : []) {
     const cell=element('th','',symbol.value);cell.scope='col';
-    cell.title=game.grammar.categories.has(symbol.value) && symbol.kind==='category' ? `Parser completed ${symbol.value} and enters given state` : `Parser shifts token ${symbol.value} and enters given state`;
+    cell.title=symbol.kind==='eof' ? 'End of input: parser reduces with given rule' : table.nonterminals.includes(symbol) ? `Parser completed ${symbol.value} and enters given state` : `Parser shifts token ${symbol.value} and enters given state, or reduces with given rule`;
     header.append(cell);
   }
   head.append(header);
@@ -271,20 +269,30 @@ function renderTable(active) {
     stateCell.append(element('span','table-pointer',here?'►':''),document.createTextNode(String(state.id)));
     if(here)row.setAttribute('aria-current','true');
     if(state.conflict)stateCell.title=state.conflict;
-    const reduce=element('td',state.conflict?'conflict':'');reduce.title=state.conflict;
-    if(here&&actions.some(a=>a.type==='reduce'))reduce.className+=' available';
-    state.reductions.forEach((r,index)=>{if(index)reduce.append(document.createTextNode(', '));
-      const label=game.grammar.rules[r].label;
-      // The same label may occur in several states; only the current row is actionable.
-      reduce.append(actionNode(state.reductionTexts.get(r),'r:'+label,here,'Reduce '+label));
-    });row.append(stateCell,reduce);
-    for(const symbol of [...table.terminals,...table.nonterminals]) {
-      const transition=state.transitions.get(symbolKey(symbol)), cell=element('td',table.terminals.includes(symbol)?'shift-cell':'');
-      const terminal=table.terminals.includes(symbol), type=terminal?'shift':'goto';
-      const enabled=here&&transition&&actions.some(a=>a.type===type&&symbolKey(a.symbol)===symbolKey(symbol));
-      if(enabled)cell.className+=' available';
-      // Every value uses identical markup and padding, independent of action focus.
-      if(transition)cell.append(actionNode(String(transition.to),terminal?'.':'g:'+symbol.value,enabled,(terminal?'Shift ':'Goto ')+symbol.value));
+    row.append(stateCell);
+    const lookahead=game.tokens[active.offset] ? symbolKey(game.tokens[active.offset]) : LR0.EOF;
+    for(const symbol of [...table.tokenColumns,...table.nonterminals]) {
+      const terminal=table.tokenColumns.includes(symbol), key=symbol.kind==='eof'?LR0.EOF:symbolKey(symbol);
+      const transition=symbol.kind==='eof'?null:state.transitions.get(key);
+      const cell=element('td',terminal?'shift-cell':'');
+      const entries=[];
+      if(terminal)for(const r of state.reductions) {
+        const allowed=state.reductionLookaheads.get(r),label=game.grammar.rules[r].label;
+        if(!allowed||allowed.includes(key))entries.push({text:label,id:'r:'+label,label:'Reduce '+label});
+      }
+      if(transition)entries.push({text:String(transition.to),id:terminal?'.':'g:'+symbol.value,label:(terminal?'Shift ':'Goto ')+symbol.value});
+      if(entries.length>1) {
+        cell.className+=' cell-conflict';
+        const reductions=entries.filter(e=>e.id.startsWith('r:')).length;
+        cell.title=[reductions>1?'Reduce/reduce conflict':'',reductions&&transition?'Shift/reduce conflict':''].filter(Boolean).join('; ');
+      }
+      const eligible=here&&(!terminal||key===lookahead);
+      if(eligible&&entries.some(e=>actions.some(a=>a.id===e.id)))cell.className+=' available';
+      // Stable markup keeps column widths unchanged as keyboard focus moves.
+      entries.forEach((entry,index)=>{
+        if(index)cell.append(document.createTextNode(' '));
+        cell.append(actionNode(entry.text,entry.id,eligible,entry.label));
+      });
       row.append(cell);
     }body.append(row);
   }

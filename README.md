@@ -11,8 +11,9 @@ beside the parsing history. Edit parser input in the first Stack · Input row.
 
 Both tools offer LR(0), canonical LR(1), and LALR(1). The pressed button selects
 which construction to use. URLs accept `flavor=lr0` (the default), `flavor=lr1`,
-or `flavor=lalr1`; SAVE includes this choice. LR(1) items and reductions display
-their lookahead sets, with `$` denoting end of input. LALR(1) combines the
+or `flavor=lalr1`; SAVE includes this choice. `lr-gen` displays lookahead sets on LR(1) items and reductions.
+`table-parse` places reductions in their applicable token columns, with the EOF
+column (`$`) last among tokens; cells containing multiple actions mark conflicts. LALR(1) combines the
 lookaheads of canonical LR(1) states with matching LR(0) kernels.
 
 Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when

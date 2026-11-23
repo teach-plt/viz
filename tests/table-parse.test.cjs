@@ -269,3 +269,44 @@ test('LR(1) and LALR(1) parse all contexts of an LR(1)-only grammar correctly',(
  key(p,'Enter');key(p,'Enter');assert.equal(p.run('availableActions(activeState(),game).length'),2);
  assert.match(p.run('game.table.states[activeState().numbers.at(-1)].conflict'),/Reduce\/reduce/);
 });
+function tableCell(page,state,column) {
+ const table=page.field('parse-table'),headings=table.children[0].children[0].children;
+ const index=headings.findIndex(cell=>cell.textContent===column);
+ assert.ok(index>=0,'column '+column);return table.children[1].children[state].children[index];
+}
+test('reductions occupy their token cells, with EOF last and no Reduce column or lookahead suffix',()=>{
+ const grammar='s. S ::= A "b"; t. S ::= B; ra. A ::= "a"; rb. B ::= "a";';
+ for(const flavor of ['lr0','lr1','lalr1']) {
+  const p=load('?'+new URLSearchParams({grammar,input:'a',flavor}));key(p,'Enter');
+  const headings=p.field('parse-table').children[0].children[0].children.map(c=>c.textContent);
+  assert.deepEqual(headings,['State','b','a','$','S','A','B']);
+  const state=p.run('activeState().numbers.at(-1)');
+  assert.equal(tableCell(p,state,'b').textContent,flavor==='lr0'?'ra rb':'ra');
+  assert.equal(tableCell(p,state,'$').textContent,flavor==='lr0'?'ra rb':'rb');
+  assert.equal(tableCell(p,state,'a').textContent,flavor==='lr0'?'ra rb':'');
+  for(const token of ['b','a','$'])assert.equal(tableCell(p,state,token).className.includes('cell-conflict'),flavor==='lr0');
+  assert.ok(!p.field('parse-table').textContent.includes('{'));
+ }
+});
+test('shift/reduce conflicts share one cell and keyboard selection frames each entry',()=>{
+ const grammar='s. S ::= A "x"; empty. A ::= ; x. A ::= "x";';
+ const p=load('?'+new URLSearchParams({grammar,input:'x',flavor:'lr1'})),cell=tableCell(p,0,'x');
+ const target=p.run('game.table.states[0].transitions.get(symbolKey(game.tokens[0])).to');
+ assert.equal(cell.textContent,'empty '+target);assert.match(cell.className,/cell-conflict/);
+ assert.match(cell.title,/Shift\/reduce/);assert.equal(cell.children[1].textContent,' ');
+ assert.match(cell.children[0].className,/selected/);assert.ok(!cell.children[2].className.includes('selected'));
+ key(p,'ArrowRight');const selected=tableCell(p,0,'x');
+ assert.ok(!selected.children[0].className.includes('selected'));assert.match(selected.children[2].className,/selected/);
+ assert.equal(tableCell(p,0,'$').textContent,'');assert.ok(!tableCell(p,0,'$').className.includes('cell-conflict'));
+ key(p,'Enter');assert.equal(p.run('activeState().offset'),1);
+});
+test('only reductions in the actual lookahead column are executable',()=>{
+ const grammar='s. S ::= A "b"; t. S ::= B; ra. A ::= "a"; rb. B ::= "a";';
+ for(const input of ['a','ab']) {
+  const p=load('?'+new URLSearchParams({grammar,input,flavor:'lr1'}));key(p,'Enter');
+  const state=p.run('activeState().numbers.at(-1)'),eof=tableCell(p,state,'$'),b=tableCell(p,state,'b');
+  assert.equal(eof.children[0].disabled,input!=='a');assert.equal(b.children[0].disabled,input!=='ab');
+  assert.match((input==='a'?eof:b).children[0].className,/selected/);
+  finish(p);assert.equal(p.field('history').children.at(-1).children[1].textContent,'accept');
+ }
+});
