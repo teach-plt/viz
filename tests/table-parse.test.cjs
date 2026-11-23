@@ -14,7 +14,7 @@ function load(search='') {
     focus(){document.activeElement=this}select(){this.selected=true}setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
   }
   document={activeElement:null,body:new Element(),listeners:{},addEventListener(name,handler){this.listeners[name]=handler},getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(tag){return Object.assign(new Element(),{tagName:tag})},createTextNode(text){return Object.assign(new Element(),{textContent:text})},createDocumentFragment(){return Object.assign(new Element(),{fragment:true})}};
-  const context=vm.createContext({LR0:require('../lr-core.js'),document,URL,URLSearchParams,location:{search,href:'file:///test/table-parse.html'+search}});
+  const context=vm.createContext({LR0:require('../lr-core.js'),document,window:{innerWidth:1000,innerHeight:800,listeners:{},addEventListener(name,handler){this.listeners[name]=handler}},URL,URLSearchParams,location:{search,href:'file:///test/table-parse.html'+search}});
   vm.runInContext(script,context);
   return {field:id=>document.getElementById(id),run:code=>vm.runInContext(code,context),edit(id,text){const field=elements.get(id);field.focus();field.value=text;field.selectionStart=field.selectionEnd=text.length;field.listeners.input();return field.value},available(){return elements.get('grammar-highlight').children.filter(c=>c.className==='grammar-rule available').map(c=>c.children[0].textContent)}};
 }
@@ -426,11 +426,11 @@ test('the Zen pill toggles chrome without losing parse position, future history 
  assert.equal(p.run("document.body.classList.contains('zen-mode')"),false);
  p.field('zen-toggle').listeners.click();
  assert.equal(p.run("document.body.classList.contains('zen-mode')"),true);
- assert.equal(p.field('zen-toggle').textContent,'Exit Zen');assert.equal(p.field('zen-toggle').attributes['aria-pressed'],'true');
+ assert.equal(p.field('zen-toggle').attributes['aria-label'],'Exit Zen mode');assert.equal(p.field('zen-toggle').attributes['aria-pressed'],'true');
  assert.equal(p.run('document.activeElement'),p.field('states'));
  assert.equal(p.run('JSON.stringify({played:game.played,cursor:game.cursor,choice:selectedAction,widths:[...tableColumnWidths],ratio:preferredTableShare})'),before);
  p.run("document.listeners.keydown({key:'Escape',preventDefault(){}})");
- assert.equal(p.run('zenMode'),false);assert.equal(p.field('zen-toggle').textContent,'Zen');
+ assert.equal(p.run('zenMode'),false);assert.equal(p.field('zen-toggle').attributes['aria-label'],'Enter Zen mode');
  assert.equal(p.field('game').style['--row-height'],'40px');assert.equal(p.field('game').style['--table-row-height'],'48px');
  assert.equal(p.run('JSON.stringify({played:game.played,cursor:game.cursor,choice:selectedAction,widths:[...tableColumnWidths],ratio:preferredTableShare})'),before);
 });
@@ -447,4 +447,28 @@ test('Alt+Z toggles Zen without repeated-key flicker or affecting parsing',()=>{
  p.run("document.listeners.keydown({altKey:true,code:'KeyZ',key:'z',repeat:true,preventDefault(){}})");assert.equal(p.run('zenMode'),true);
  p.run("document.listeners.keydown({altKey:true,code:'KeyZ',key:'z',preventDefault(){}})");assert.equal(p.run('zenMode'),false);
  assert.equal(p.run('game.cursor'),0);
+});
+test('dragging the Zen icon moves it without toggling and keeps it inside the viewport',()=>{
+ const p=load('?zen=1'),pill=p.field('zen-toggle'),classes=new Set();
+ pill.classList={add:name=>classes.add(name),remove:name=>classes.delete(name)};
+ pill.getBoundingClientRect=()=>({left:parseFloat(pill.style.left)||800,top:parseFloat(pill.style.top)||700,width:44,height:36});
+ let capture;pill.setPointerCapture=id=>{capture=id};
+ pill.listeners.pointerdown({button:0,clientX:820,clientY:710,pointerId:7,preventDefault(){}});
+ assert.equal(capture,7);pill.listeners.pointermove({clientX:420,clientY:310});
+ assert.equal(pill.style.left,'400px');assert.equal(pill.style.top,'300px');assert.ok(classes.has('dragging'));
+ pill.listeners.pointerup();pill.listeners.lostpointercapture();pill.listeners.click({detail:1});
+ assert.equal(p.run('zenMode'),true);assert.ok(!classes.has('dragging'));assert.equal(p.run('game.cursor'),0);
+ p.run('setZenMode(false)');assert.equal(pill.style.left,'400px');assert.equal(pill.style.top,'300px');
+ p.run('setZenMode(true);window.innerWidth=300;window.innerHeight=200;window.listeners.resize()');
+ assert.equal(pill.style.left,'248px');assert.equal(pill.style.top,'156px');
+ p.run('placeZenPill(-100,-100)');assert.equal(pill.style.left,'8px');assert.equal(pill.style.top,'8px');
+});
+test('small pointer movement still clicks the icon and keyboard activation works after a drag',()=>{
+ const p=load(),pill=p.field('zen-toggle');
+ pill.classList={add(){},remove(){}};pill.getBoundingClientRect=()=>({left:800,top:700,width:44,height:36});pill.setPointerCapture=()=>{};
+ const start=()=>pill.listeners.pointerdown({button:0,clientX:820,clientY:710,pointerId:1,preventDefault(){}});
+ start();pill.listeners.pointermove({clientX:822,clientY:711});pill.listeners.pointerup();pill.listeners.click({detail:1});
+ assert.equal(p.run('zenMode'),true);assert.equal(pill.style.left,undefined);
+ start();pill.listeners.pointermove({clientX:420,clientY:310});pill.listeners.pointerup();pill.listeners.click({detail:0});
+ assert.equal(p.run('zenMode'),false);
 });
