@@ -16,7 +16,13 @@ or `flavor=lalr1`; SAVE includes this choice. `lr-gen` displays lookahead sets o
 column (`$`) last among tokens; cells containing multiple actions mark conflicts.
 Table columns fill the available width and scale proportionally with the window.
 Their proportions stay fixed when switching flavors. Drag a separator between
-headings to resize neighboring columns, or focus it and use the Left/Right arrow keys. LALR(1) combines the
+headings to resize neighboring columns, or focus it and use the Left/Right arrow keys.
+Drag the line below the table heading to change the height of all table rows.
+The line below the upper headings similarly resizes grammar and parsing-history
+lines. Click anywhere in Stack · Input, including blank space, to use the parser
+keyboard controls.
+Shift actions come first and are the default in conflicts. Down Arrow replays
+undone steps, then executes the next action at the end of the parsing history. LALR(1) combines the
 lookaheads of canonical LR(1) states with matching LR(0) kernels.
 
 Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when

@@ -73,9 +73,9 @@ test('epsilon and empty input finish, recursive grammar parses with explicit con
 test('lookahead restricts shifts; conflicts expose and cycle all reductions and matching shift',()=>{
  const p=setup('s. S ::= A "x";\na. A ::= ;\nb. A ::= "x";','x');
  assert.match(p.run('game.table.states[0].conflict'),/Shift\/reduce/);
- assert.equal(p.run('JSON.stringify(availableActions(activeState(),game).map(a=>a.type))'),'["reduce","shift"]');
+ assert.equal(p.run('JSON.stringify(availableActions(activeState(),game).map(a=>a.type))'),'["shift","reduce"]');
  key(p,'ArrowLeft');assert.equal(p.run('selectedAction'),1);key(p,'ArrowRight');assert.equal(p.run('selectedAction'),0);
- key(p,' ');assert.equal(p.run('activeState().stack[0].value'),'A');finish(p);
+ key(p,'ArrowRight');key(p,' ');assert.equal(p.run('activeState().stack[0].value'),'A');finish(p);
  const rr=setup('s. S ::= A;\nt. S ::= B;\na. A ::= "x";\nb. B ::= "x";','x');
  key(rr,'Enter');assert.equal(rr.run('availableActions(activeState(),game).length'),2);
  assert.match(rr.run('game.table.states[activeState().numbers.at(-1)].conflict'),/Reduce\/reduce/);
@@ -292,13 +292,13 @@ test('shift/reduce conflicts share one cell and keyboard selection frames each e
  const grammar='s. S ::= A "x"; empty. A ::= ; x. A ::= "x";';
  const p=load('?'+new URLSearchParams({grammar,input:'x',flavor:'lr1'})),cell=tableCell(p,0,'x');
  const target=p.run('game.table.states[0].transitions.get(symbolKey(game.tokens[0])).to');
- assert.equal(cell.textContent,'empty '+target);assert.match(cell.className,/cell-conflict/);
+ assert.equal(cell.textContent,target+' empty');assert.match(cell.className,/cell-conflict/);
  assert.match(cell.title,/Shift\/reduce/);assert.equal(cell.children[1].textContent,' ');
  assert.match(cell.children[0].className,/selected/);assert.ok(!cell.children[2].className.includes('selected'));
  key(p,'ArrowRight');const selected=tableCell(p,0,'x');
  assert.ok(!selected.children[0].className.includes('selected'));assert.match(selected.children[2].className,/selected/);
  assert.equal(tableCell(p,0,'$').textContent,'');assert.ok(!tableCell(p,0,'$').className.includes('cell-conflict'));
- key(p,'Enter');assert.equal(p.run('activeState().offset'),1);
+ key(p,'ArrowRight');key(p,'Enter');assert.equal(p.run('activeState().offset'),1);
 });
 test('only reductions in the actual lookahead column are executable',()=>{
  const grammar='s. S ::= A "b"; t. S ::= B; ra. A ::= "a"; rb. B ::= "a";';
@@ -353,4 +353,68 @@ test('table columns support pointer and keyboard resizing without changing parsi
  assert.equal(header()[1].children.at(-1).attributes['aria-valuenow'],'48');
  p.field('table-scroll').clientWidth=1600;p.run('applyColumnWidths()');
  near(parseFloat(header()[1].style.width),96);assert.equal(p.field('parse-table').style.width,'1600px');
+});
+test('shift actions precede reductions and are selected by default in conflicts',()=>{
+ const grammar='s. S ::= A "x"; empty. A ::= ; x. A ::= "x";';
+ for(const flavor of ['lr0','lr1','lalr1']) {
+  const p=load('?'+new URLSearchParams({grammar,input:'x',flavor}));
+  assert.equal(p.run('availableActions(activeState(),game)[selectedAction].type'),'shift');
+  assert.equal(tableCell(p,0,'x').children[0].attributes['aria-label'],'Shift x');
+  key(p,' ');assert.equal(p.run('activeState().offset'),1);assert.equal(p.run('activeState().stack[0].text'),'x');
+ }
+});
+test('Down Arrow redoes existing history and executes a new action at its end',()=>{
+ const p=setup('s. S ::= A "y"; a. A ::= "x";','xy');
+ key(p,'ArrowDown');assert.equal(p.run('game.cursor'),1);assert.equal(p.run('game.played.length'),1);
+ key(p,'ArrowUp');key(p,'ArrowDown');assert.equal(p.run('game.cursor'),1);assert.equal(p.run('game.played.length'),1);
+ key(p,'ArrowDown');assert.equal(p.run('game.cursor'),2);assert.equal(p.run('availableActions(activeState(),game)[0].type'),'goto');
+ key(p,'ArrowDown');assert.equal(p.run('game.cursor'),3);
+ key(p,'ArrowDown');key(p,'ArrowDown');assert.equal(p.run('accepted(activeState(),game)'),true);
+ const count=p.run('game.cursor');key(p,'ArrowDown');assert.equal(p.run('game.cursor'),count);
+});
+test('the heading divider adjusts all table row heights with pointer and keyboard controls',()=>{
+ const p=setup('s. S ::= "x";','x');key(p,'Enter');
+ const handle=p.field('row-height-divider'),game=p.field('game'),classes=new Set();
+ game.classList={add:name=>classes.add(name),remove:name=>classes.delete(name)};
+ let capture;handle.setPointerCapture=id=>{capture=id};
+ handle.listeners.pointerdown({button:0,clientY:100,pointerId:42,preventDefault(){}});
+ assert.equal(capture,42);assert.ok(classes.has('row-resizing'));
+ handle.listeners.pointermove({clientY:108});assert.equal(game.style['--table-row-height'],'40px');
+ handle.listeners.pointerup();assert.ok(!classes.has('row-resizing'));
+ handle.listeners.pointermove({clientY:200});assert.equal(game.style['--table-row-height'],'40px');
+ const event={preventDefault(){},stopPropagation(){}};
+ handle.listeners.keydown({...event,key:'ArrowUp'});assert.equal(game.style['--table-row-height'],'38px');
+ handle.listeners.keydown({...event,key:'ArrowDown',shiftKey:true});assert.equal(game.style['--table-row-height'],'46px');
+ assert.equal(handle.attributes['aria-valuenow'],'46');assert.equal(p.run('game.cursor'),1);assert.equal(p.run('game.played.length'),1);
+ p.field('flavor-lr1').listeners.click();assert.equal(game.style['--table-row-height'],'46px');
+ p.run('setTableRowHeight(200)');assert.equal(game.style['--table-row-height'],'96px');
+ p.run('setTableRowHeight(0)');assert.equal(game.style['--table-row-height'],'24px');
+});
+test('blank Stack.Input space focuses its keyboard controls without changing the parser position',()=>{
+ const p=setup('s. S ::= "x";','x'),states=p.field('states'),input=p.field('parser-input');
+ input.focus();states.listeners.click({target:p.field('trace')});
+ assert.equal(p.run('document.activeElement'),states);assert.equal(p.run('game.cursor'),0);
+ states.listeners.keydown({key:'ArrowDown',target:states,preventDefault(){}});
+ assert.equal(p.run('game.cursor'),1);assert.equal(p.run('document.activeElement'),states);
+ states.listeners.click({target:states});assert.equal(p.run('game.cursor'),1);
+ input.focus();states.listeners.click({target:input});assert.equal(p.run('document.activeElement'),input);
+ states.listeners.keydown({key:'ArrowDown',target:input,preventDefault(){assert.fail('parser input key was intercepted')}});
+ assert.equal(p.run('game.cursor'),1);
+});
+test('the upper heading divider resizes grammar, history and heading lines independently of table rows',()=>{
+ const p=setup('s. S ::= "x";','x');key(p,'Enter');
+ const handle=p.field('upper-row-height-divider'),game=p.field('game'),classes=new Set();
+ game.classList={add:name=>classes.add(name),remove:name=>classes.delete(name)};
+ handle.setPointerCapture=()=>{};
+ handle.listeners.pointerdown({button:0,clientY:100,pointerId:1,preventDefault(){}});
+ assert.ok(classes.has('upper-row-resizing'));handle.listeners.pointermove({clientY:108});
+ assert.equal(game.style['--row-height'],'40px');assert.equal(game.style['--heading-height'],'50px');
+ assert.equal(p.run('tableRowHeight'),32);assert.equal(p.run('game.cursor'),1);
+ handle.listeners.pointercancel();assert.ok(!classes.has('upper-row-resizing'));
+ handle.listeners.pointermove({clientY:150});assert.equal(game.style['--row-height'],'40px');
+ handle.listeners.keydown({key:'ArrowDown',preventDefault(){},stopPropagation(){}});
+ assert.equal(game.style['--row-height'],'42px');assert.equal(handle.attributes['aria-valuenow'],'42');
+ p.field('flavor-lr1').listeners.click();assert.equal(game.style['--row-height'],'42px');
+ p.run('setUpperRowHeight(0)');assert.equal(game.style['--row-height'],'28px');
+ p.run('setUpperRowHeight(200)');assert.equal(game.style['--row-height'],'96px');
 });
