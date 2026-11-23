@@ -6,14 +6,14 @@ const script=html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
 function load(search='') {
   const elements=new Map();let document;
   class Element {
-    constructor(){this.children=[];this.style={setProperty(k,v){this[k]=v}};this.attributes={};this.listeners={};this.className='';this.value='';this.scrollTop=0;this.scrollLeft=0;this.offsetTop=0;this.offsetHeight=38;this.clientHeight=344;this.selectionStart=this.selectionEnd=0;this.text='';}
+    constructor(){this.children=[];this.style={setProperty(k,v){this[k]=v}};this.attributes={};this.listeners={};this.className='';this.value='';this.scrollTop=0;this.scrollLeft=0;this.offsetTop=0;this.offsetHeight=38;this.clientHeight=344;this.selectionStart=this.selectionEnd=0;this.text='';this.classList={toggle:(name,enabled)=>{const classes=new Set(this.className.split(' ').filter(Boolean));if(enabled)classes.add(name);else classes.delete(name);this.className=[...classes].join(' ')},contains:name=>this.className.split(' ').includes(name)};}
     set textContent(value){this.text=value;this.children=[]}get textContent(){return this.text+this.children.map(c=>c.textContent).join('')}
     append(...items){for(const item of items){if(item.fragment)this.append(...item.children);else this.children.push(item)}}
     replaceChildren(...items){this.children=[];this.text='';this.append(...items)}
     setAttribute(k,v){this.attributes[k]=v}addEventListener(k,v){this.listeners[k]=v}
     focus(){document.activeElement=this}select(){this.selected=true}setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
   }
-  document={activeElement:null,getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(tag){return Object.assign(new Element(),{tagName:tag})},createTextNode(text){return Object.assign(new Element(),{textContent:text})},createDocumentFragment(){return Object.assign(new Element(),{fragment:true})}};
+  document={activeElement:null,body:new Element(),listeners:{},addEventListener(name,handler){this.listeners[name]=handler},getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(tag){return Object.assign(new Element(),{tagName:tag})},createTextNode(text){return Object.assign(new Element(),{textContent:text})},createDocumentFragment(){return Object.assign(new Element(),{fragment:true})}};
   const context=vm.createContext({LR0:require('../lr-core.js'),document,URL,URLSearchParams,location:{search,href:'file:///test/table-parse.html'+search}});
   vm.runInContext(script,context);
   return {field:id=>document.getElementById(id),run:code=>vm.runInContext(code,context),edit(id,text){const field=elements.get(id);field.focus();field.value=text;field.selectionStart=field.selectionEnd=text.length;field.listeners.input();return field.value},available(){return elements.get('grammar-highlight').children.filter(c=>c.className==='grammar-rule available').map(c=>c.children[0].textContent)}};
@@ -417,4 +417,34 @@ test('the upper heading divider resizes grammar, history and heading lines indep
  p.field('flavor-lr1').listeners.click();assert.equal(game.style['--row-height'],'42px');
  p.run('setUpperRowHeight(0)');assert.equal(game.style['--row-height'],'28px');
  p.run('setUpperRowHeight(200)');assert.equal(game.style['--row-height'],'96px');
+});
+test('the Zen pill toggles chrome without losing parse position, future history or sizing choices',()=>{
+ const p=setup('s. S ::= A "b"; t. S ::= B; ra. A ::= "a"; rb. B ::= "a";','a');
+ key(p,'Enter');key(p,'Enter');key(p,'ArrowUp');
+ p.run('setUpperRowHeight(40);setTableRowHeight(48);preferredTableShare=.4');
+ const before=p.run('JSON.stringify({played:game.played,cursor:game.cursor,choice:selectedAction,widths:[...tableColumnWidths],ratio:preferredTableShare})');
+ assert.equal(p.run("document.body.classList.contains('zen-mode')"),false);
+ p.field('zen-toggle').listeners.click();
+ assert.equal(p.run("document.body.classList.contains('zen-mode')"),true);
+ assert.equal(p.field('zen-toggle').textContent,'Exit Zen');assert.equal(p.field('zen-toggle').attributes['aria-pressed'],'true');
+ assert.equal(p.run('document.activeElement'),p.field('states'));
+ assert.equal(p.run('JSON.stringify({played:game.played,cursor:game.cursor,choice:selectedAction,widths:[...tableColumnWidths],ratio:preferredTableShare})'),before);
+ p.run("document.listeners.keydown({key:'Escape',preventDefault(){}})");
+ assert.equal(p.run('zenMode'),false);assert.equal(p.field('zen-toggle').textContent,'Zen');
+ assert.equal(p.field('game').style['--row-height'],'40px');assert.equal(p.field('game').style['--table-row-height'],'48px');
+ assert.equal(p.run('JSON.stringify({played:game.played,cursor:game.cursor,choice:selectedAction,widths:[...tableColumnWidths],ratio:preferredTableShare})'),before);
+});
+test('Zen mode restores from URL and saves with the current parsing state',()=>{
+ const p=load('?'+new URLSearchParams({grammar:'s. S ::= "x";',input:'x',zen:'1'}));
+ assert.equal(p.run('zenMode'),true);finish(p);p.field('save').listeners.click();
+ const url=new URL(p.field('url').value);assert.equal(url.searchParams.get('zen'),'1');
+ const restored=load(url.search);assert.equal(restored.run('zenMode'),true);assert.equal(restored.run('accepted(activeState(),game)'),true);
+ restored.field('zen-toggle').listeners.click();assert.equal(restored.run('zenMode'),false);
+});
+test('Alt+Z toggles Zen without repeated-key flicker or affecting parsing',()=>{
+ const p=load();
+ p.run("document.listeners.keydown({altKey:true,code:'KeyZ',key:'z',preventDefault(){}})");assert.equal(p.run('zenMode'),true);
+ p.run("document.listeners.keydown({altKey:true,code:'KeyZ',key:'z',repeat:true,preventDefault(){}})");assert.equal(p.run('zenMode'),true);
+ p.run("document.listeners.keydown({altKey:true,code:'KeyZ',key:'z',preventDefault(){}})");assert.equal(p.run('zenMode'),false);
+ assert.equal(p.run('game.cursor'),0);
 });

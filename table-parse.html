@@ -19,6 +19,11 @@
 .column-resizer{position:absolute;top:0;bottom:0;right:0;width:9px;cursor:col-resize;touch-action:none;outline:none}.column-resizer:hover::after,.column-resizer:focus-visible::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2px;background:var(--red)}.table-scroll.column-resizing,.table-scroll.column-resizing *{cursor:col-resize!important;user-select:none}
 .row-height-divider{position:absolute;z-index:7;left:0;right:0;top:calc(var(--table-row-height) - 5px);height:9px;cursor:row-resize;touch-action:none;outline:none}.row-height-divider:hover::after,.row-height-divider:focus-visible::after,.game.row-resizing .row-height-divider::after{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:var(--red)}.game.row-resizing,.game.row-resizing *{cursor:row-resize!important;user-select:none}
 .upper-row-height-divider{position:absolute;z-index:7;left:0;right:0;top:calc(var(--heading-height) - 5px);height:9px;cursor:row-resize;touch-action:none;outline:none}.upper-row-height-divider:hover::after,.upper-row-height-divider:focus-visible::after,.game.upper-row-resizing .upper-row-height-divider::after{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:var(--red)}.game.upper-row-resizing,.game.upper-row-resizing *{cursor:row-resize!important;user-select:none}#states:focus-visible{box-shadow:inset 0 0 0 2px #b9383860;outline:0}
+/* The floating pill stays available when all surrounding chrome is hidden. */
+.save-area{padding-right:112px}.zen-trigger{position:fixed;right:32px;bottom:30px;z-index:30;min-height:34px;padding:7px 14px;border-radius:999px;letter-spacing:.5px;box-shadow:0 2px 10px #292b3212;white-space:nowrap;transition:opacity .15s}
+body.zen-mode{background:white}body.zen-mode main{height:100vh;height:100dvh;min-height:0;padding:0}body.zen-mode header,body.zen-mode .save-area,body.zen-mode .panel-head,body.zen-mode #upper-row-height-divider{display:none}body.zen-mode .game{min-height:0;border:0;border-radius:0;box-shadow:none}body.zen-mode .zen-trigger{right:16px;bottom:16px;opacity:.65}body.zen-mode .zen-trigger:hover,body.zen-mode .zen-trigger:focus-visible{opacity:1}
+@media(max-width:650px){.zen-trigger{right:14px;bottom:34px}}
+@media(prefers-reduced-motion:reduce){.zen-trigger{transition:none}}
 </style>
 <script src="lr-core.js"></script>
 </head>
@@ -52,6 +57,7 @@
 </section>
 <section class="save-area" aria-label="Save game"><button id="save" type="button">SAVE ↗</button><input id="url" aria-label="Saved game URL" readonly placeholder="Save a link to this exact position" spellcheck="false"><span class="design-credit">Design 2026<br>by Andreas Abel</span></section>
 </main>
+<button id="zen-toggle" class="zen-trigger" type="button" aria-pressed="false" aria-controls="game" aria-keyshortcuts="Alt+Z" aria-label="Enter Zen mode" title="Enter Zen mode (Alt+Z). Escape exits.">Zen</button>
 <script>
 'use strict';
 const DEFAULT_GRAMMAR = `p. S ::= S "+" F;
@@ -212,6 +218,7 @@ function replay(actions,model) {
 const $=id=>document.getElementById(id);
 const element=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
 let game=null, activeTraceIndex=0, selectedAction=0, selectedTableAction=null, preferredTableShare=.6;
+let zenMode=false;
 const tableColumnWidths=new Map();
 let tableHeadingCells=new Map();
 const tableRenderedWidths=new Map();
@@ -430,7 +437,7 @@ function followActiveRow() {
   followTableAction();
   if(!parserHasFocus())return;
   const row=activeTraceIndex?$('history').children[activeTraceIndex-1]:$('initial-state'),box=$('states');if(!row)return;
-  const top=row.offsetTop-$('trace').offsetTop,heading=$('state-heading').offsetHeight;
+  const top=row.offsetTop-$('trace').offsetTop,heading=zenMode?0:$('state-heading').offsetHeight;
   if(top<box.scrollTop+heading)box.scrollTop=Math.max(0,top-heading);
   else if(top+row.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=top+row.offsetHeight-box.clientHeight;
 }
@@ -603,7 +610,7 @@ $('save').addEventListener('click',()=>{
   const url=new URL(location.href);url.search='';url.hash='';
   url.searchParams.set('flavor',parserFlavor);url.searchParams.set('grammar',game.source);url.searchParams.set('input',game.input);
   url.searchParams.set('played',JSON.stringify(game.played));url.searchParams.set('user-input',JSON.stringify(game.played.slice(0,game.cursor)));
-  url.searchParams.set('focus',String(selectedAction));
+  url.searchParams.set('focus',String(selectedAction));url.searchParams.set('zen',zenMode?'1':'0');
   $('url').value=url.href;$('url').focus();$('url').select();
 });
 $('url').addEventListener('click',()=>$('url').select());
@@ -615,6 +622,22 @@ for(const name of ['lr0','lr1','lalr1'])$('flavor-'+name).addEventListener('clic
   if(name===parserFlavor)return;parserFlavor=name;updateFlavorButtons();refreshModel(true);$('table-scroll').focus();followActiveRow();
 });
 updateFlavorButtons();
+function setZenMode(enabled,focus=true) {
+  zenMode=!!enabled;document.body.classList.toggle('zen-mode',zenMode);
+  const button=$('zen-toggle');button.textContent=zenMode?'Exit Zen':'Zen';
+  button.setAttribute('aria-pressed',String(zenMode));button.setAttribute('aria-label',zenMode?'Exit Zen mode':'Enter Zen mode');
+  button.title=zenMode?'Exit Zen mode (Escape or Alt+Z)':'Enter Zen mode (Alt+Z). Escape exits.';
+  $('url').value='';
+  if(focus){$('states').focus({preventScroll:true});followActiveRow();}
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{measurePanels();followActiveRow();});
+}
+$('zen-toggle').addEventListener('click',()=>setZenMode(!zenMode));
+document.addEventListener('keydown',event=>{
+  if(event.isComposing)return;
+  const toggle=event.altKey&&!event.ctrlKey&&!event.metaKey&&(event.code==='KeyZ'||event.key?.toLowerCase()==='z');
+  if(toggle){event.preventDefault();if(!event.repeat)setZenMode(!zenMode);}
+  else if(event.key==='Escape'&&zenMode){event.preventDefault();setZenMode(false);}
+});
 const params=new URLSearchParams(location.search);
 function readActions(value) {
   try {const result=JSON.parse(value||'[]');return Array.isArray(result)&&result.every(a=>typeof a==='string')?result:[];}catch{return [];}
@@ -626,6 +649,7 @@ $('grammar').value=params.get('grammar')??params.get('lbnf')??DEFAULT_GRAMMAR;
 $('parser-input').value=params.get('input')??DEFAULT_INPUT;
 game={played,cursor:actions.length};refreshModel();
 selectedAction=Math.max(0,Number.parseInt(params.get('focus'),10)||0);render();
+setZenMode(['1','true','on'].includes((params.get('zen')||'').toLowerCase()),false);
 $('table-scroll').focus();followActiveRow();
 </script>
 </body>

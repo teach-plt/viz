@@ -29,6 +29,11 @@ Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when
 the action table changes. `table-parse` keeps its unaugmented entrypoint and
 uses EOF only as lookahead, without adding a shiftable EOF token.
 
+`table-parse` also has a Zen-mode prototype: use the floating **Zen** pill or
+**Alt+Z** to toggle it; **Escape** exits. It shows only the grammar, parsing
+history, and parse table, keeping the table's column headings. The parse position
+and sizing choices survive switching modes. URLs accept `zen=1` to open in Zen mode.
+
 ## Grammar format: LBNF
 
 The grammar is expected in Labelled Backus Naur Form [LBNF]() as understood by the BNFC tool,
