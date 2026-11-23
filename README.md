@@ -13,7 +13,9 @@ Both tools offer LR(0), canonical LR(1), and LALR(1). The pressed button selects
 which construction to use. URLs accept `flavor=lr0` (the default), `flavor=lr1`,
 or `flavor=lalr1`; SAVE includes this choice. `lr-gen` displays lookahead sets on LR(1) items and reductions.
 `table-parse` places reductions in their applicable token columns, with the EOF
-column (`$`) last among tokens; cells containing multiple actions mark conflicts. LALR(1) combines the
+column (`$`) last among tokens; cells containing multiple actions mark conflicts.
+Table column widths stay fixed when switching flavors. Drag a heading’s right edge
+to resize its column, or focus the separator and use the Left/Right arrow keys. LALR(1) combines the
 lookaheads of canonical LR(1) states with matching LR(0) kernels.
 
 Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when

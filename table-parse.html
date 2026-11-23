@@ -14,8 +14,9 @@
 
 .action-divider{position:absolute;z-index:5;top:0;bottom:0;right:calc(var(--action-width) + var(--scrollbar-width) - 5px);width:9px;cursor:col-resize;touch-action:none;outline:none}.action-divider:hover::after,.action-divider:focus-visible::after,.history-panel.resizing .action-divider::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px;background:var(--red)}
 
-.game{--history-share:40%}.panels{flex:0 0 var(--history-share)}.table-area{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line)}.table-divider{position:absolute;left:0;right:0;top:-5px;height:9px;z-index:6;cursor:row-resize;touch-action:none;outline:0}.table-divider:hover::after,.table-divider:focus-visible::after,.game.table-resizing .table-divider::after{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--red)}.game.table-resizing,.game.table-resizing *{cursor:row-resize!important;user-select:none}.table-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;outline:0}.table-scroll:focus-visible{box-shadow:inset 0 0 0 2px #b9383860}table{border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{padding:5px 9px;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}.state-conflict{color:var(--red)}.shift-cell{background:#fdfcf9}.cell-conflict{background:var(--wash)}.table-pointer{display:inline-block;width:18px;color:var(--red);font-size:12px}.table-action{display:inline-block;border:0;border-radius:3px;min-height:0;padding:0 5px;font:inherit;letter-spacing:normal;background:transparent;cursor:default}.table-action.available{cursor:pointer;color:var(--red)}.table-action.selected{outline:2px solid var(--red);outline-offset:1px}.table-action:hover{background:transparent}.stack sup{color:var(--red);font-size:11px;line-height:0;padding:0 3px}.state-row{cursor:pointer}.state-row:focus-visible{outline:2px solid var(--red);outline-offset:-2px}.state-row.accepted .pointer,.action.accept-action{color:#29744e}
+.game{--history-share:40%}.panels{flex:0 0 var(--history-share)}.table-area{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line)}.table-divider{position:absolute;left:0;right:0;top:-5px;height:9px;z-index:6;cursor:row-resize;touch-action:none;outline:0}.table-divider:hover::after,.table-divider:focus-visible::after,.game.table-resizing .table-divider::after{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--red)}.game.table-resizing,.game.table-resizing *{cursor:row-resize!important;user-select:none}.table-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;outline:0}.table-scroll:focus-visible{box-shadow:inset 0 0 0 2px #b9383860}table{table-layout:fixed;border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{padding:5px 9px;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}.state-conflict{color:var(--red)}.shift-cell{background:#fdfcf9}.cell-conflict{background:var(--wash)}.table-pointer{display:inline-block;width:18px;color:var(--red);font-size:12px}.table-action{display:inline-block;border:0;border-radius:3px;min-height:0;padding:0 5px;font:inherit;letter-spacing:normal;background:transparent;cursor:default}.table-action.available{cursor:pointer;color:var(--red)}.table-action.selected{outline:2px solid var(--red);outline-offset:1px}.table-action:hover{background:transparent}.stack sup{color:var(--red);font-size:11px;line-height:0;padding:0 3px}.state-row{cursor:pointer}.state-row:focus-visible{outline:2px solid var(--red);outline-offset:-2px}.state-row.accepted .pointer,.action.accept-action{color:#29744e}
 .flavor-selector{display:flex;flex-shrink:0;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.flavor-selector button{min-height:0;padding:8px 11px;border:0;border-right:1px solid var(--line);border-radius:0;white-space:nowrap;font-size:11px;letter-spacing:0}.flavor-selector button:last-child{border-right:0}.flavor-selector button[aria-pressed="true"]{color:var(--red);background:#e9e4dc;box-shadow:inset 0 2px 4px #292b3224}.flavor-selector button:focus-visible{outline-offset:-3px}.header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:650px){header{gap:12px}.flavor-selector button{padding:7px 8px}}
+.column-resizer{position:absolute;top:0;bottom:0;right:0;width:9px;cursor:col-resize;touch-action:none;outline:none}.column-resizer:hover::after,.column-resizer:focus-visible::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2px;background:var(--red)}.table-scroll.column-resizing,.table-scroll.column-resizing *{cursor:col-resize!important;user-select:none}
 </style>
 <script src="lr-core.js"></script>
 </head>
@@ -207,6 +208,8 @@ function replay(actions,model) {
 const $=id=>document.getElementById(id);
 const element=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
 let game=null, activeTraceIndex=0, selectedAction=0, selectedTableAction=null, preferredTableShare=.6;
+const tableColumnWidths=new Map();
+let tableHeadingCells=new Map();
 function activeState() { return replay(game.played.slice(0,game.cursor),game).states.at(-1); }
 function syncGrammarScroll() {
   $('grammar-highlight').scrollTop=$('grammar').scrollTop;
@@ -240,14 +243,72 @@ function execute(id) {
   game.played=game.played.slice(0,game.cursor);game.played.push(id);game.cursor++;selectedAction=0;
   $('url').value='';render();$('table-scroll').focus();followActiveRow();
 }
+const tableColumnKey=symbol=>symbol ? symbol.kind==='eof'?LR0.EOF:symbolKey(symbol) : '@state';
+function ensureColumnWidths(columns) {
+  if(columns.every(column=>tableColumnWidths.has(column.key)))return;
+  // LR(0) supplies the widest action cells regardless of the selected flavor.
+  // Reserve that space once, then retain pixel widths through all later renders.
+  const base=game.grammar?LR0.canonicalSync(LR0.fromParsed(game.grammar,{augment:false,flavor:'lr0'})):null;
+  const widths=columns.map(column=>{
+    let width=Math.max(64,column.label.length*8+28);
+    for(const state of base?.states||[]) {
+      if(!column.symbol){width=Math.max(width,String(state.id).length*8+40);continue;}
+      const symbol=column.symbol,terminal=!game.grammar.categories.has(symbol.value)||symbol.kind!=='category';
+      const key=JSON.stringify([terminal?'t':'n',symbol.value]);
+      const transition=symbol.kind==='eof'?null:state.transitions.get(key);
+      const entries=terminal?[...state.reductions.keys()].map(r=>game.grammar.rules[r].label):[];
+      if(transition)entries.push(String(transition.to));
+      width=Math.max(width,18+entries.reduce((sum,text)=>sum+text.length*8+10,0)+Math.max(0,entries.length-1)*8);
+    }
+    return Math.min(2000,width);
+  });
+  const total=widths.reduce((sum,width)=>sum+width,0);
+  const extra=tableColumnWidths.size===0?Math.max(0,($('table-scroll').clientWidth||0)-total)/columns.length:0;
+  columns.forEach((column,index)=>{if(!tableColumnWidths.has(column.key))tableColumnWidths.set(column.key,Math.min(2000,Math.round(widths[index]+extra)));});
+}
+function applyColumnWidths() {
+  let total=0;
+  for(const [key,{cell,handle}] of tableHeadingCells) {
+    const width=tableColumnWidths.get(key);total+=width;cell.style.width=width+'px';
+    handle.setAttribute('aria-valuenow',String(width));handle.setAttribute('aria-valuetext',width+' pixels');
+  }
+  $('parse-table').style.width=total+'px';
+}
+function resizeTableColumn(key,width) {
+  tableColumnWidths.set(key,Math.max(48,Math.min(2000,Math.round(width))));
+  applyColumnWidths();fitTableHeight();
+}
+function addColumnResizer(cell,column) {
+  const handle=element('span','column-resizer');
+  handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','vertical');
+  handle.setAttribute('aria-label','Resize '+column.label+' column');handle.setAttribute('aria-valuemin','48');handle.setAttribute('aria-valuemax','2000');
+  handle.title='Drag to resize column, or use Left and Right arrow keys.';
+  let drag=null;
+  handle.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;event.preventDefault();event.stopPropagation();
+    drag={x:event.clientX,width:tableColumnWidths.get(column.key)};
+    handle.focus({preventScroll:true});handle.setPointerCapture(event.pointerId);$('table-scroll').classList.add('column-resizing');
+  });
+  handle.addEventListener('pointermove',event=>{if(drag)resizeTableColumn(column.key,drag.width+event.clientX-drag.x);});
+  const finish=()=>{drag=null;$('table-scroll').classList.remove('column-resizing');};
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(name,finish);
+  handle.addEventListener('keydown',event=>{
+    event.stopPropagation();
+    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();resizeTableColumn(column.key,tableColumnWidths.get(column.key)+(event.key==='ArrowLeft'?-1:1)*(event.shiftKey?32:8));
+  });
+  cell.append(handle);tableHeadingCells.set(column.key,{cell,handle});
+}
 function renderTable(active) {
   const head=element('thead'), header=element('tr'), body=element('tbody');
   const table=game.table;
-  const stateHeading=element('th','','State');stateHeading.scope='col';header.append(stateHeading);
+  const columns=[{key:'@state',label:'State',symbol:null},...(table?[...table.tokenColumns,...table.nonterminals].map(symbol=>({key:tableColumnKey(symbol),label:symbol.value,symbol})):[])];
+  ensureColumnWidths(columns);tableHeadingCells=new Map();
+  const stateHeading=element('th','','State');stateHeading.scope='col';addColumnResizer(stateHeading,columns[0]);header.append(stateHeading);
   for (const symbol of table ? [...table.tokenColumns,...table.nonterminals] : []) {
     const cell=element('th','',symbol.value);cell.scope='col';
     cell.title=symbol.kind==='eof' ? 'End of input: parser reduces with given rule' : table.nonterminals.includes(symbol) ? `Parser completed ${symbol.value} and enters given state` : `Parser shifts token ${symbol.value} and enters given state, or reduces with given rule`;
-    header.append(cell);
+    addColumnResizer(cell,columns.find(column=>column.symbol===symbol));header.append(cell);
   }
   head.append(header);
   selectedTableAction=null;
@@ -296,7 +357,7 @@ function renderTable(active) {
       row.append(cell);
     }body.append(row);
   }
-  $('parse-table').replaceChildren(head,body);
+  $('parse-table').replaceChildren(head,body);applyColumnWidths();
   fitTableHeight();followTableAction();
 }
 function render() {

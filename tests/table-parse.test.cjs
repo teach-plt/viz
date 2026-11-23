@@ -310,3 +310,37 @@ test('only reductions in the actual lookahead column are executable',()=>{
   finish(p);assert.equal(p.field('history').children.at(-1).children[1].textContent,'accept');
  }
 });
+test('column widths stay fixed across flavors, action focus and browser-width changes',()=>{
+ const p=setup('s. S ::= A "b"; t. S ::= B; ra. A ::= "a"; rb. B ::= "a";','a');
+ const widths=()=>p.field('parse-table').children[0].children[0].children.map(cell=>cell.style.width);
+ const before=widths(),total=p.field('parse-table').style.width;
+ p.field('flavor-lr1').listeners.click();assert.deepEqual(widths(),before);assert.equal(p.field('parse-table').style.width,total);
+ key(p,'Enter');assert.deepEqual(widths(),before);
+ p.field('flavor-lalr1').listeners.click();assert.deepEqual(widths(),before);
+ p.field('flavor-lr0').listeners.click();key(p,'Enter');key(p,'ArrowRight');assert.deepEqual(widths(),before);
+ p.field('table-scroll').clientWidth=1200;p.run('renderTable(activeState())');assert.deepEqual(widths(),before);
+});
+test('table columns support pointer and keyboard resizing without changing parsing history',()=>{
+ const p=setup('s. S ::= "a";','a');key(p,'Enter');
+ const header=()=>p.field('parse-table').children[0].children[0].children;
+ const before=header().map(cell=>cell.style.width),total=parseFloat(p.field('parse-table').style.width);
+ const handle=header()[1].children.at(-1),box=p.field('table-scroll');
+ const classes=new Set();box.classList={add:name=>classes.add(name),remove:name=>classes.delete(name)};
+ let capture;handle.setPointerCapture=id=>{capture=id};
+ const event={preventDefault(){},stopPropagation(){}};
+ handle.listeners.pointerdown({...event,button:0,pointerId:42,clientX:100});
+ assert.equal(capture,42);assert.ok(classes.has('column-resizing'));
+ handle.listeners.pointermove({clientX:160});
+ assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+60);
+ assert.equal(parseFloat(p.field('parse-table').style.width),total+60);
+ assert.equal(header()[0].style.width,before[0]);assert.equal(header()[2].style.width,before[2]);
+ handle.listeners.pointerup();assert.ok(!classes.has('column-resizing'));
+ handle.listeners.pointermove({clientX:180});assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+60);
+ let stopped=false;handle.listeners.keydown({...event,key:'ArrowLeft',stopPropagation(){stopped=true}});
+ assert.ok(stopped);assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+52);
+ handle.listeners.keydown({...event,key:'ArrowRight',shiftKey:true});assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+84);
+ assert.equal(p.run('game.cursor'),1);assert.equal(p.run('game.played.length'),1);
+ p.field('flavor-lr1').listeners.click();assert.equal(parseFloat(header()[1].style.width),parseFloat(before[1])+84);
+ p.run("resizeTableColumn(tableColumnKey(game.table.tokenColumns[0]),1)");assert.equal(header()[1].style.width,'48px');
+ assert.equal(header()[1].children.at(-1).attributes['aria-valuenow'],'48');
+});
