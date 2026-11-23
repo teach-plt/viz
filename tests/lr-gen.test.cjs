@@ -260,3 +260,28 @@ test('initial Integer, T, and E wires never cross, regardless of confirmation or
     }
   }
 });
+test('flavor buttons reset construction, update the heading, and restore from saved URLs',()=>{
+ const page=loadPage();page.run('confirm();confirm();');assert.equal(page.run('cursor'),2);
+ assert.equal(page.get('flavor-lr0').attributes['aria-pressed'],'true');
+ page.get('flavor-lr1').listeners.click();assert.equal(page.run('cursor'),0);assert.equal(page.run('history.length'),0);
+ assert.equal(page.get('automaton-heading').textContent,'LR(1)-AUTOMATON');assert.equal(page.get('flavor-lr1').attributes['aria-pressed'],'true');
+ assert.equal(page.run('grammar.flavor'),'lr1');
+ page.run('confirm();confirm();confirm();');page.get('save').listeners.click();
+ const url=new URL(page.get('url').value);assert.equal(url.searchParams.get('flavor'),'lr1');
+ const restored=loadPage(url.search);assert.equal(restored.run('cursor'),3);assert.equal(restored.run('grammar.flavor'),'lr1');
+ assert.equal(restored.get('automaton-heading').textContent,'LR(1)-AUTOMATON');
+ restored.get('flavor-lalr1').listeners.click();assert.equal(restored.run('cursor'),0);assert.equal(restored.run('grammar.flavor'),'lalr1');
+ assert.equal(restored.get('automaton-heading').textContent,'LALR(1)-AUTOMATON');
+});
+test('lookahead flavors reserve labels and routes for every final state',async()=>{
+ for(const flavor of ['lr1','lalr1']) {
+  const grammar=L.parseGrammar('s. S ::= C C; c. C ::= "c" C; d. C ::= "d";',flavor);
+  const model=await L.canonical(grammar),plan=await Layout.plan(L,model,ELK,{width:1000,height:440});
+  const {model:interactive}=finish(grammar);
+  for(const state of interactive.states) {
+   const planned=plan.nodes.get(state.key);assert.ok(planned);
+   assert.ok(planned.width>=Math.max(...state.full.map(i=>L.itemText(grammar,i).length*7.25+28)));
+   for(const t of state.transitions.values())assert.ok(plan.edges.has(Layout.edgeKey(state.key,t.symbol.key,interactive.states[t.to].key)));
+  }
+ }
+});

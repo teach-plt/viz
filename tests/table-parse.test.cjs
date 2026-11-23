@@ -14,7 +14,7 @@ function load(search='') {
     focus(){document.activeElement=this}select(){this.selected=true}setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
   }
   document={activeElement:null,getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(tag){return Object.assign(new Element(),{tagName:tag})},createTextNode(text){return Object.assign(new Element(),{textContent:text})},createDocumentFragment(){return Object.assign(new Element(),{fragment:true})}};
-  const context=vm.createContext({document,URL,URLSearchParams,location:{search,href:'file:///test/table-parse.html'+search}});
+  const context=vm.createContext({LR0:require('../lr-core.js'),document,URL,URLSearchParams,location:{search,href:'file:///test/table-parse.html'+search}});
   vm.runInContext(script,context);
   return {field:id=>document.getElementById(id),run:code=>vm.runInContext(code,context),edit(id,text){const field=elements.get(id);field.focus();field.value=text;field.selectionStart=field.selectionEnd=text.length;field.listeners.input();return field.value},available(){return elements.get('grammar-highlight').children.filter(c=>c.className==='grammar-rule available').map(c=>c.children[0].textContent)}};
 }
@@ -229,4 +229,43 @@ test('table initially fits its contents up to 60%, and window resizing caps unus
  game.clientHeight=2000;p.run('fitTableHeight()');assert.equal(game.style['--history-share'],'80%');
  // Include horizontal scrollbar thickness when fitting the table.
  scroll.offsetHeight=415;p.run('fitTableHeight()');assert.equal(game.style['--history-share'],'79.25%');
+});
+test('flavor controls latch, persist in URLs, and reset only when action cells change',()=>{
+ const p=setup('s. S ::= "x";','x');key(p,'Enter');
+ assert.equal(p.field('flavor-lr0').attributes['aria-pressed'],'true');
+ p.field('flavor-lr1').listeners.click();
+ assert.equal(p.run('game.cursor'),0);assert.equal(p.run('game.played.length'),0);
+ assert.equal(p.field('flavor-lr1').attributes['aria-pressed'],'true');assert.equal(p.field('flavor-lr0').attributes['aria-pressed'],'false');
+ key(p,'Enter');const signature=p.run('game.table.signature');
+ p.field('flavor-lalr1').listeners.click();
+ assert.equal(p.run('game.table.signature'),signature);assert.equal(p.run('game.cursor'),1);
+ p.field('save').listeners.click();const url=new URL(p.field('url').value);assert.equal(url.searchParams.get('flavor'),'lalr1');
+ const restored=load(url.search);assert.equal(restored.run('parserFlavor'),'lalr1');assert.equal(restored.run('game.cursor'),1);
+ assert.equal(restored.field('parse-table').attributes['aria-label'],'LALR(1) parse table');
+ finish(restored);
+});
+test('LR(1) and LALR(1) parser actions use lookahead without adding an EOF shift column',()=>{
+ const grammar='p. E ::= E "+" T; e. E ::= T; m. T ::= T "*" A; t. T ::= A; x. A ::= "x";';
+ for(const flavor of ['lr1','lalr1']) {
+  const p=load('?'+new URLSearchParams({grammar,input:'x+x*x',flavor}));
+  assert.ok(p.run('game.table.states.every(s=>!s.conflict)'));
+  assert.equal(p.run('game.table.terminals.some(s=>s.value==="$" )'),false);
+  for(let i=0;i<100&&!p.run('accepted(activeState(),game)');i++) {
+   assert.equal(p.run('availableActions(activeState(),game).length'),1);
+   key(p,'Enter');
+  }
+  assert.equal(p.run('accepted(activeState(),game)'),true);
+  assert.equal(p.field('history').children.at(-1).children[1].textContent,'accept');
+ }
+ const p=load('?'+new URLSearchParams({grammar:'s. S ::= A "a"; a. A ::= "x";',input:'xb',flavor:'lr1'}));
+ key(p,'Enter');assert.equal(p.run('availableActions(activeState(),game).length'),0);assert.match(p.field('history').textContent,/ERROR/);
+});
+test('LR(1) and LALR(1) parse all contexts of an LR(1)-only grammar correctly',()=>{
+ const grammar='a. S ::= "a" A "d"; b. S ::= "b" A "e"; c. S ::= "a" B "e"; d. S ::= "b" B "d"; x. A ::= "c"; y. B ::= "c";';
+ for(const input of ['acd','bce','ace','bcd']) {
+  const p=load('?'+new URLSearchParams({grammar,input,flavor:'lr1'}));finish(p);
+ }
+ const p=load('?'+new URLSearchParams({grammar,input:'acd',flavor:'lalr1'}));
+ key(p,'Enter');key(p,'Enter');assert.equal(p.run('availableActions(activeState(),game).length'),2);
+ assert.match(p.run('game.table.states[activeState().numbers.at(-1)].conflict'),/Reduce\/reduce/);
 });

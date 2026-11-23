@@ -5,9 +5,19 @@
 [shift-red2](shift-red2.html): A compact variant with the LBNF editor directly
 beside the parsing history. Edit parser input in the first Stack · Input row.
 
-[table-parse](table-parse.html): Run shift-reduce parsing with a computed LR(0) parse table.
+[table-parse](table-parse.html): Run shift-reduce parsing with a computed LR parse table.
 
-[lr-gen](lr-gen.html): Build an LR(0) automaton and its parse table interactively.
+[lr-gen](lr-gen.html): Build an LR automaton and its parse table interactively.
+
+Both tools offer LR(0), canonical LR(1), and LALR(1). The pressed button selects
+which construction to use. URLs accept `flavor=lr0` (the default), `flavor=lr1`,
+or `flavor=lalr1`; SAVE includes this choice. LR(1) items and reductions display
+their lookahead sets, with `$` denoting end of input. LALR(1) combines the
+lookaheads of canonical LR(1) states with matching LR(0) kernels.
+
+Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when
+the action table changes. `table-parse` keeps its unaugmented entrypoint and
+uses EOF only as lookahead, without adding a shiftable EOF token.
 
 ## Grammar format: LBNF
 
@@ -81,8 +91,8 @@ Input:
 ```
 
 - [shift-red2](https://teach-plt.github.io/viz/shift-red2.html?grammar=A.+E+%3A%3A%3D+E+%22%2B%22+T%3B%0AE.+E+%3A%3A%3D+T%3B%0AM.+T+%3A%3A%3D+T+%22*%22+Integer%3B%0AT.+T+%3A%3A%3D+Integer%3B&input=1+%2B+2+*+3&played=&user-input=)
-- [table-parse](https://teach-plt.github.io/viz/table-parse.html?grammar=A.+E+%3A%3A%3D+E+%22%2B%22+T%3B%0AE.+E+%3A%3A%3D+T%3B%0AM.+T+%3A%3A%3D+T+%22*%22+Integer%3B%0AT.+T+%3A%3A%3D+Integer%3B%0A&input=1+%2B+2+*+3&played=%5B%5D&user-input=%5B%5D&focus=0)
-- [lr-gen](https://teach-plt.github.io/viz/lr-gen.html?grammar=A.+E+%3A%3A%3D+E+%22%2B%22+T%3B%0AE.+E+%3A%3A%3D+T%3B%0AM.+T+%3A%3A%3D+T+%22*%22+Integer%3B%0AT.+T+%3A%3A%3D+Integer%3B&steps=%5B%5D&tooltips=on)
+- [table-parse](https://teach-plt.github.io/viz/table-parse.html?flavor=lr1&grammar=A.+E+%3A%3A%3D+E+%22%2B%22+T%3B%0AE.+E+%3A%3A%3D+T%3B%0AM.+T+%3A%3A%3D+T+%22*%22+Integer%3B%0AT.+T+%3A%3A%3D+Integer%3B%0A&input=1+%2B+2+*+3&played=%5B%5D&user-input=%5B%5D&focus=0)
+- [lr-gen](https://teach-plt.github.io/viz/lr-gen.html?flavor=lr1&grammar=A.+E+%3A%3A%3D+E+%22%2B%22+T%3B%0AE.+E+%3A%3A%3D+T%3B%0AM.+T+%3A%3A%3D+T+%22*%22+Integer%3B%0AT.+T+%3A%3A%3D+Integer%3B&steps=%5B%5D&tooltips=on)
 
 ## Example ambiguous grammar
 

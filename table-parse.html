@@ -15,11 +15,13 @@
 .action-divider{position:absolute;z-index:5;top:0;bottom:0;right:calc(var(--action-width) + var(--scrollbar-width) - 5px);width:9px;cursor:col-resize;touch-action:none;outline:none}.action-divider:hover::after,.action-divider:focus-visible::after,.history-panel.resizing .action-divider::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px;background:var(--red)}
 
 .game{--history-share:40%}.panels{flex:0 0 var(--history-share)}.table-area{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line)}.table-divider{position:absolute;left:0;right:0;top:-5px;height:9px;z-index:6;cursor:row-resize;touch-action:none;outline:0}.table-divider:hover::after,.table-divider:focus-visible::after,.game.table-resizing .table-divider::after{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--red)}.game.table-resizing,.game.table-resizing *{cursor:row-resize!important;user-select:none}.table-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;outline:0}.table-scroll:focus-visible{box-shadow:inset 0 0 0 2px #b9383860}table{border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{padding:5px 9px;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}.state-conflict{color:var(--red)}.conflict{color:var(--red)}.shift-cell{background:#fdfcf9}.table-pointer{display:inline-block;width:18px;color:var(--red);font-size:12px}.table-action{display:inline-block;border:0;border-radius:3px;min-height:0;padding:0 5px;font:inherit;letter-spacing:normal;background:transparent;cursor:default}.table-action.available{background:var(--wash);cursor:pointer;color:var(--red)}td.available{background:var(--wash)}.table-action.selected{outline:2px solid var(--red);outline-offset:1px}.table-action.available:hover{background:#f6d9d3}.stack sup{color:var(--red);font-size:11px;line-height:0;padding:0 3px}.state-row{cursor:pointer}.state-row:focus-visible{outline:2px solid var(--red);outline-offset:-2px}.state-row.accepted .pointer,.action.accept-action{color:#29744e}
+.flavor-selector{display:flex;flex-shrink:0;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.flavor-selector button{min-height:0;padding:8px 11px;border:0;border-right:1px solid var(--line);border-radius:0;white-space:nowrap;font-size:11px;letter-spacing:0}.flavor-selector button:last-child{border-right:0}.flavor-selector button[aria-pressed="true"]{color:var(--red);background:#e9e4dc;box-shadow:inset 0 2px 4px #292b3224}.flavor-selector button:focus-visible{outline-offset:-3px}.header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:650px){header{gap:12px}.flavor-selector button{padding:7px 8px}}
 </style>
+<script src="lr-core.js"></script>
 </head>
 <body>
 <main>
-<header><h1>table<span>-parse</span></h1><div class="badge">Automate shift-reduce parsing.</div></header>
+<header><h1>table<span>-parse</span></h1><div class="header-actions"><div class="flavor-selector" role="group" aria-label="Parser flavor"><button id="flavor-lr0" type="button" aria-pressed="true">LR(0)</button><button id="flavor-lr1" type="button" aria-pressed="false">LR(1)</button><button id="flavor-lalr1" type="button" aria-pressed="false">LALR(1)</button></div><div class="badge">Automate shift-reduce parsing.</div></div></header>
 <section class="game" id="game" aria-label="Shift-reduce parsing game">
   <div class="panels" id="panels">
     <section class="grammar-panel" id="grammar-panel" aria-label="Editable grammar">
@@ -125,57 +127,28 @@ function tokenize(input, grammar) {
   return result;
 }
 
-// LR(0) construction uses the entrypoint productions as the initial kernel.
+// Share canonical LR construction while keeping the unaugmented entrypoint.
 const symbolKey = s => JSON.stringify([s.kind,s.value]);
 const kernelKey = items => items.map(i => `${i.r}:${i.d}`).sort().join('|');
+let parserFlavor=LR0.normalizeFlavor(new URLSearchParams(location.search).get('flavor'));
 function buildTable(grammar) {
-  const terminals=[], nonterminals=[], seen=new Set(), byCategory=new Map();
-  grammar.rules.forEach((rule,r) => {
-    if (!byCategory.has(rule.lhs)) byCategory.set(rule.lhs,[]);
-    byCategory.get(rule.lhs).push(r);
-    const lhs={kind:'category',value:rule.lhs};
-    for (const symbol of [lhs,...rule.rhs]) {
-      const key=symbolKey(symbol);
-      if (!seen.has(key)) { seen.add(key); (symbol.kind==='category' && grammar.categories.has(symbol.value) ? nonterminals : terminals).push(symbol); }
-    }
-  });
-  function closure(kernel) {
-    const items=kernel.map(i=>({...i})), found=new Set(items.map(i=>`${i.r}:${i.d}`));
-    for (let index=0;index<items.length;index++) {
-      const item=items[index], symbol=grammar.rules[item.r].rhs[item.d];
-      if (symbol?.kind!=='category') continue;
-      for (const r of byCategory.get(symbol.value)||[]) {
-        const key=`${r}:0`;
-        if (!found.has(key)) { found.add(key); items.push({r,d:0}); }
-      }
-    }
-    return items;
-  }
-  const states=[], byKernel=new Map();
-  function stateFor(kernel) {
-    const key=kernelKey(kernel);
-    if (byKernel.has(key)) return byKernel.get(key);
-    if (states.length>=4096) throw new Error('Grammar: LR(0) automaton exceeds 4096 states.');
-    const state={id:states.length,kernel,items:closure(kernel),transitions:new Map(),reductions:[]};
-    states.push(state); byKernel.set(key,state); return state;
-  }
-  stateFor(byCategory.get(grammar.start).map(r=>({r,d:0})));
-  for (let index=0;index<states.length;index++) {
-    const state=states[index], groups=new Map();
-    for (const item of state.items) {
-      const symbol=grammar.rules[item.r].rhs[item.d];
-      if (!symbol) { state.reductions.push(item.r); continue; }
-      const key=symbolKey(symbol);
-      if (!groups.has(key)) groups.set(key,{symbol,items:[]});
-      groups.get(key).items.push({r:item.r,d:item.d+1});
-    }
-    for (const [key,group] of groups) state.transitions.set(key,{symbol:group.symbol,to:stateFor(group.items).id});
-    const conflicts=[];
-    if (state.reductions.length>1) conflicts.push('Reduce/reduce conflict');
-    if (state.reductions.length && [...state.transitions.values()].some(t=>terminals.some(s=>symbolKey(s)===symbolKey(t.symbol)))) conflicts.push('Shift/reduce conflict');
-    state.conflict=conflicts.join('; ');
-  }
-  return {states,terminals,nonterminals};
+  const lrGrammar=LR0.fromParsed(grammar,{augment:false,flavor:parserFlavor});
+  const model=LR0.canonicalSync(lrGrammar);
+  const sourceSymbol=s=>({kind:s.kind==='n'?'category':s.sourceKind||'terminal',value:s.value});
+  const terminalKey=key=>key===LR0.EOF?key:symbolKey(sourceSymbol(lrGrammar.symbols.get(key)));
+  const states=model.states.map(state=>({
+    id:state.id,kernel:state.kernel,items:state.items,
+    transitions:new Map([...state.transitions.values()].map(t=>{const symbol=sourceSymbol(t.symbol);return [symbolKey(symbol),{symbol,to:t.to}];})),
+    reductions:[...state.reductions.keys()],
+    reductionLookaheads:new Map([...state.reductions.keys()].map(r=>[r,LR0.reductionLookaheads(model,state,r)?.map(terminalKey)||null])),
+    reductionTexts:new Map([...state.reductions.keys()].map(r=>[r,LR0.reductionText(model,state,r)])),
+    conflict:LR0.conflict(model,state)
+  }));
+  const table={states,terminals:lrGrammar.terminals.map(sourceSymbol),nonterminals:lrGrammar.nonterminals.map(sourceSymbol)};
+  // Compare actual action cells, including their lookahead domains, not the flavor name.
+  const allTokens=[...table.terminals.map(symbolKey),LR0.EOF].sort();
+  table.signature=JSON.stringify(states.map(s=>({transitions:[...s.transitions],reductions:s.reductions.map(r=>[r,[...(s.reductionLookaheads.get(r)||allTokens)].sort()])})));
+  return table;
 }
 function accepted(state,model) {
   const finalStack=!state.error && state.offset===model.tokens.length && state.stack.length===1 && state.stack[0].kind==='category' && state.stack[0].value===model.grammar?.start;
@@ -189,7 +162,11 @@ function availableActions(state,model) {
     const symbol=state.stack.at(-1), target=top.transitions.get(symbolKey(symbol));
     return target ? [{type:'goto',symbol,to:target.to,id:'g:'+symbol.value}] : [];
   }
-  for (const r of top.reductions) actions.push({type:'reduce',rule:r,id:'r:'+model.grammar.rules[r].label});
+  const nextToken=model.tokens[state.offset], lookahead=nextToken?symbolKey(nextToken):LR0.EOF;
+  for (const r of top.reductions) {
+    const allowed=top.reductionLookaheads.get(r);
+    if(!allowed||allowed.includes(lookahead))actions.push({type:'reduce',rule:r,id:'r:'+model.grammar.rules[r].label});
+  }
   const token=model.tokens[state.offset], shift=token && top.transitions.get(symbolKey(token));
   if (shift) actions.push({type:'shift',to:shift.to,symbol:token,id:'.'});
   return actions;
@@ -299,7 +276,7 @@ function renderTable(active) {
     state.reductions.forEach((r,index)=>{if(index)reduce.append(document.createTextNode(', '));
       const label=game.grammar.rules[r].label;
       // The same label may occur in several states; only the current row is actionable.
-      reduce.append(actionNode(label,'r:'+label,here));
+      reduce.append(actionNode(state.reductionTexts.get(r),'r:'+label,here,'Reduce '+label));
     });row.append(stateCell,reduce);
     for(const symbol of [...table.terminals,...table.nonterminals]) {
       const transition=state.transitions.get(symbolKey(symbol)), cell=element('td',table.terminals.includes(symbol)?'shift-cell':'');
@@ -362,12 +339,14 @@ function followActiveRow() {
   if(top<box.scrollTop+heading)box.scrollTop=Math.max(0,top-heading);
   else if(top+row.offsetHeight>box.scrollTop+box.clientHeight)box.scrollTop=top+row.offsetHeight-box.clientHeight;
 }
-function refreshModel() {
+function refreshModel(resetIfChanged=false) {
+  const previousTable=game.table?.signature;
   game.source=$('grammar').value;game.input=$('parser-input').value;
   try {game.grammar=parseGrammar(game.source);game.table=buildTable(game.grammar);game.grammarError='';game.tokens=tokenize(game.input,game.grammar);}
   catch(error){game.grammar=null;game.table=null;game.grammarError=error.message;game.tokens=[];}
   $('grammar').setAttribute('aria-invalid',String(!!game.grammarError));
   $('grammar-heading').className=game.grammarError?'error-text':'';
+  if(resetIfChanged&&game.table?.signature!==previousTable){game.played=[];game.cursor=0;}
   selectedAction=0;$('url').value='';render();
 }
 // Both separators retain proportions as the browser window changes size.
@@ -472,10 +451,10 @@ tableDivider.addEventListener('keydown',event=>{
   setTableSplit(event.key==='Home'?20:event.key==='End'?98:value+(event.key==='ArrowUp'?-2:2));
 });
 $('parser-input').addEventListener('focus',()=>{$('states').scrollTop=0;});
-$('grammar').addEventListener('input',refreshModel);
+$('grammar').addEventListener('input',()=>refreshModel());
 $('grammar').addEventListener('scroll',syncGrammarScroll);
 $('grammar').addEventListener('blur',()=>renderGrammar(activeState()));
-$('parser-input').addEventListener('input',refreshModel);
+$('parser-input').addEventListener('input',()=>refreshModel());
 $('table-scroll').addEventListener('keydown',event=>{
   if(!['Enter',' ','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Backspace'].includes(event.key)||event.altKey||event.metaKey||event.ctrlKey)return;
   event.preventDefault();
@@ -487,12 +466,20 @@ $('table-scroll').addEventListener('keydown',event=>{
 });
 $('save').addEventListener('click',()=>{
   const url=new URL(location.href);url.search='';url.hash='';
-  url.searchParams.set('grammar',game.source);url.searchParams.set('input',game.input);
+  url.searchParams.set('flavor',parserFlavor);url.searchParams.set('grammar',game.source);url.searchParams.set('input',game.input);
   url.searchParams.set('played',JSON.stringify(game.played));url.searchParams.set('user-input',JSON.stringify(game.played.slice(0,game.cursor)));
   url.searchParams.set('focus',String(selectedAction));
   $('url').value=url.href;$('url').focus();$('url').select();
 });
 $('url').addEventListener('click',()=>$('url').select());
+function updateFlavorButtons() {
+  for(const name of ['lr0','lr1','lalr1'])$('flavor-'+name).setAttribute('aria-pressed',String(name===parserFlavor));
+  $('parse-table').setAttribute('aria-label',LR0.flavorText(parserFlavor)+' parse table');
+}
+for(const name of ['lr0','lr1','lalr1'])$('flavor-'+name).addEventListener('click',()=>{
+  if(name===parserFlavor)return;parserFlavor=name;updateFlavorButtons();refreshModel(true);$('table-scroll').focus();followActiveRow();
+});
+updateFlavorButtons();
 const params=new URLSearchParams(location.search);
 function readActions(value) {
   try {const result=JSON.parse(value||'[]');return Array.isArray(result)&&result.every(a=>typeof a==='string')?result:[];}catch{return [];}

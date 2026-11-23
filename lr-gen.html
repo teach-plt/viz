@@ -11,6 +11,7 @@
 @media(max-width:800px){main{padding:24px 14px}.board{grid-template-columns:220px minmax(0,1fr)}.lower{grid-template-columns:1fr}.badge{display:none}#graph,#step-list{height:390px}footer{flex-wrap:wrap}}@media(max-width:520px){.board{grid-template-columns:1fr}.steps-panel{border-right:0;border-bottom:1px solid var(--line)}#step-list{height:180px}#graph{height:350px}.bottom{flex-wrap:wrap}#url{flex-basis:100%}.legend{display:none}}
 
 .header-actions{display:flex;align-items:center;gap:12px}.tooltip{position:fixed;z-index:20;max-width:min(420px,calc(100vw - 24px));padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fffdf9;color:var(--ink);font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 18px #292b321a;pointer-events:none;white-space:pre-line}.tooltip[hidden]{display:none}#grammar-heading.invalid{color:var(--red)}.state-conflict{color:var(--red)}.table-scroll:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.flavor-selector{display:flex;flex-shrink:0;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.flavor-selector button{min-height:0;padding:8px 11px;border:0;border-right:1px solid var(--line);border-radius:0;white-space:nowrap;font-size:11px;letter-spacing:0}.flavor-selector button:last-child{border-right:0}.flavor-selector button[aria-pressed="true"]{color:var(--red);background:#e9e4dc;box-shadow:inset 0 2px 4px #292b3224}.flavor-selector button:focus-visible{outline-offset:-3px}.header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:650px){header{gap:12px}.flavor-selector button{padding:7px 8px}}
 </style>
 <script src="vendor/cytoscape.min.js"></script>
 <script src="vendor/elk.bundled.js"></script>
@@ -19,10 +20,10 @@
 </head>
 <body>
 <main>
-<header><h1 data-tooltip="Build an LR(0) automaton.">LR<span>-gen</span></h1><div class="header-actions"><div class="badge">Build an LR(0) automaton.</div><button id="tooltips" type="button" aria-pressed="true">TOOLTIPS ON</button></div></header>
+<header><h1 data-tooltip="Build an LR-automaton.">LR<span>-gen</span></h1><div class="header-actions"><div class="badge">Build an LR-automaton.</div><div class="flavor-selector" role="group" aria-label="Parser flavor"><button id="flavor-lr0" type="button" aria-pressed="true">LR(0)</button><button id="flavor-lr1" type="button" aria-pressed="false">LR(1)</button><button id="flavor-lalr1" type="button" aria-pressed="false">LALR(1)</button></div><button id="tooltips" type="button" aria-pressed="true">TOOLTIPS ON</button></div></header>
 <section class="board" aria-label="LR automaton construction">
   <section class="steps-panel"><div class="panel-head"><span class="heading" id="steps-heading">STEPS</span></div><div id="step-list" aria-labelledby="steps-heading"></div></section>
-  <section class="graph-panel"><div class="panel-head"><span class="heading" data-tooltip="Drag nodes to arrange them. Pan or zoom to explore; FIT shows the whole automaton.">LR(0)-AUTOMATON</span><div class="graph-actions"><span id="layout-status" class="count" role="status" aria-live="polite"></span><button id="fit" data-tooltip="Fit the automaton in the view">FIT</button></div></div><div id="graph" role="img" aria-label="LR(0) states and labelled transitions"></div></section>
+  <section class="graph-panel"><div class="panel-head"><span class="heading" id="automaton-heading" data-tooltip="Drag nodes to arrange them. Pan or zoom to explore; FIT shows the whole automaton.">LR(0)-AUTOMATON</span><div class="graph-actions"><span id="layout-status" class="count" role="status" aria-live="polite"></span><button id="fit" data-tooltip="Fit the automaton in the view">FIT</button></div></div><div id="graph" role="img" aria-label="LR(0) states and labelled transitions"></div></section>
 </section>
 <span id="step-help" class="sr-only">Enter or ↓ confirms. ↑ undoes. ← and → cycle choices. Type to filter; click a step to revisit.</span>
 <section class="lower">
@@ -41,6 +42,14 @@ const $ = id => document.getElementById(id);
 const make = (tag,cls,text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; };
 let grammar = null, appliedSource = null, history = [], cursor = 0, prefix = '', choice = 0, choices = [], selected = null, current = null, full = null;
 const params = new URLSearchParams(location.search);
+let parserFlavor=LR0.normalizeFlavor(params.get('flavor'));
+function updateFlavorButtons() {
+  for(const name of ['lr0','lr1','lalr1'])$('flavor-'+name).setAttribute('aria-pressed',String(name===parserFlavor));
+  $('automaton-heading').textContent=LR0.flavorText(parserFlavor)+'-AUTOMATON';
+  document.title='lr-gen · '+LR0.flavorText(parserFlavor)+' automaton generation';
+  $('parse-table').setAttribute('aria-label',LR0.flavorText(parserFlavor)+' parse table');
+  $('graph').setAttribute('aria-label',LR0.flavorText(parserFlavor)+' states and labelled transitions');
+}
 let cy = null, tooltips = !['0','false','off'].includes((params.get('tooltips') ?? 'on').toLowerCase());
 let tooltipHost = null;
 let layoutPlan = null, layoutWorker = null, layoutGeneration = 0;
@@ -72,7 +81,7 @@ async function startPlanning(source,modelGrammar) {
           const worker = new Worker(new URL('lr-layout-worker.js',document.baseURI)); layoutWorker = worker;
           worker.onmessage = event => { worker.terminate(); if (layoutWorker === worker) layoutWorker = null; event.data.error ? reject(new Error(event.data.error)) : resolve(event.data.plan); };
           worker.onerror = () => { worker.terminate(); if (layoutWorker === worker) layoutWorker = null; reject(new Error('Layout worker unavailable')); };
-          worker.postMessage({source,size});
+          worker.postMessage({source,size,flavor:modelGrammar.flavor});
         });
       } catch { if (cancelled()) return; }
     }
@@ -124,7 +133,7 @@ function readGrammar() {
   const source = $('grammar').value;
   if (source === appliedSource) return !!grammar;
   try {
-    const parsed = LR0.parseGrammar(source);
+    const parsed = LR0.parseGrammar(source,parserFlavor);
     grammar = parsed; appliedSource = source; history = []; cursor = 0; prefix = ''; choice = 0;
     $('notice').textContent = ''; $('url').value = '';
     setGrammarError(false);
@@ -169,7 +178,7 @@ function renderSteps(focus = false) {
       row.addEventListener('keydown',event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate(i); } });
     } else { row.append(make('span','step-code','…')); row.addEventListener('click',() => navigate(i)); }
     const action = i === cursor ? selected : LR0.available(before).find(a => LR0.actionText(a) === history[i]);
-    row.dataset.tooltip = action ? LR0.description(i === cursor ? current : before,action) : i === cursor && actions.length ? 'No available action matches this prefix.' : 'The LR(0) automaton and parse table are complete.';
+    row.dataset.tooltip = action ? LR0.description(i === cursor ? current : before,action) : i === cursor && actions.length ? 'No available action matches this prefix.' : `The ${LR0.flavorText(parserFlavor)} automaton and parse table are complete.`;
     if (i < history.length) LR0.apply(before,LR0.available(before).find(a => LR0.actionText(a) === history[i]));
     fragment.append(row);
   }
@@ -204,7 +213,7 @@ function renderTable() {
     let first = true;
     for (const [r,born] of state.reductions) {
       if (!first) cell.append(document.createTextNode(', ')); first = false;
-      const reduction = make('span',born > cursor ? 'ghost' : '',grammar.rules[r].label);
+      const reduction = make('span',born > cursor ? 'ghost' : '',LR0.reductionText(full,state,r));
       if (r === 0) {
         reduction.dataset.tooltip = 'Parsing finished successfully';
       }
@@ -272,7 +281,19 @@ function initGraph() {
       context.fillStyle = '#b93838'; context.font = 'bold 12px monospace'; context.fillText(String(state.id),0,0);
       context.fillStyle = '#e3dfd7'; context.fillRect(0,20,node.data('width')-28,1);
       context.font = '12px monospace';
-      state.items.forEach((item,index) => { context.globalAlpha = item.born > cursor ? .23 : item.closure ? .59 : 1; context.fillStyle = '#292b32'; context.fillText(LR0.itemText(grammar,item),0,30+index*21); });
+      state.items.forEach((item,index) => {
+        const alpha=item.born>cursor?.23:item.closure?.59:1, y=30+index*21;
+        context.globalAlpha=alpha;context.fillStyle='#292b32';
+        const base=LR0.itemText(grammar,{...item,lookaheads:null});context.fillText(base,0,y);
+        if(item.lookaheads) {
+          let x=context.measureText(base).width;
+          const write=(text,opacity=alpha)=>{context.globalAlpha=opacity;context.fillText(text,x,y);x+=context.measureText(text).width;};
+          write(' {');
+          const keys=[...item.lookaheads].sort((a,b)=>LR0.symbolText(grammar.symbols.get(a)).localeCompare(LR0.symbolText(grammar.symbols.get(b))));
+          keys.forEach((key,i)=>{if(i)write(', ');write(LR0.symbolText(grammar.symbols.get(key)),(item.lookaheadBorn?.[key]??item.born)>cursor?.23:alpha);});
+          write('}');
+        }
+      });
       context.restore();
     });
   }
@@ -321,7 +342,7 @@ function renderGraph() {
     cy.elements().filter(el => !needed.has(el.id())).remove();
   });
   cy.resize(); cy.forceRender();
-  $('graph').setAttribute('aria-label',`LR(0) automaton: ${current.states.length} states. The parse table below lists every confirmed transition and reduction.`);
+  $('graph').setAttribute('aria-label',`${LR0.flavorText(grammar.flavor)} automaton: ${current.states.length} states. The parse table below lists every confirmed transition and reduction.`);
 }
 function render(focus = false) {
   if (!grammar) { $('step-list').replaceChildren(input); input.value = ''; input.readOnly = true; return; }
@@ -360,7 +381,7 @@ $('step-list').addEventListener('click',event => { if (event.target === $('step-
 $('grammar').addEventListener('input',() => {
   $('url').value = '';
   try {
-    LR0.parseGrammar($('grammar').value);
+    LR0.parseGrammar($('grammar').value,parserFlavor);
     setGrammarError(false);
   } catch {
     setGrammarError(true);
@@ -372,7 +393,7 @@ $('save').addEventListener('click',() => {
   if (!readGrammar()) return;
   render();
   const url = new URL(location.href); url.search = ''; url.hash = '';
-  url.searchParams.set('grammar',appliedSource); url.searchParams.set('steps',JSON.stringify(history.slice(0,cursor))); url.searchParams.set('tooltips',tooltips ? 'on' : 'off');
+  url.searchParams.set('flavor',parserFlavor); url.searchParams.set('grammar',appliedSource); url.searchParams.set('steps',JSON.stringify(history.slice(0,cursor))); url.searchParams.set('tooltips',tooltips ? 'on' : 'off');
   $('url').value = url.href; $('url').focus(); $('url').select(); $('notice').textContent = 'Link selected.';
 });
 $('url').addEventListener('click',() => $('url').select());
@@ -384,6 +405,16 @@ $('clear').addEventListener('click',() => {
   // Keep a focus target so returning from a new grammar initializes the next game.
   input.value = ''; input.readOnly = true; $('step-list').append(input); $('grammar').focus();
 });
+for(const name of ['lr0','lr1','lalr1'])$('flavor-'+name).addEventListener('click',()=>{
+  if(name===parserFlavor)return;
+  parserFlavor=name;updateFlavorButtons();
+  grammar=null;appliedSource=null;history=[];cursor=0;prefix='';choice=0;current=full=null;
+  cancelPlanning();layoutPlan=null;manualPositions.clear();cy?.elements().remove();
+  $('parse-table').replaceChildren();$('conflict-count').textContent='';$('url').value='';
+  $('layout-status').textContent='';$('graph').setAttribute('aria-busy','false');$('fit').disabled=true;
+  if(readGrammar())render(true);else render();
+});
+updateFlavorButtons();
 updateTooltipButton();
 $('grammar').value = params.get('grammar') ?? params.get('lbnf') ?? LR0.DEFAULT_GRAMMAR;
 initGraph();
