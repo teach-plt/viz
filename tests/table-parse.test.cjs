@@ -485,21 +485,19 @@ test('active state and column highlighting follows tokens, pending gotos, EOF an
  key(p,'ArrowDown');key(p,'Enter');assert.deepEqual(column(),['$']);
  finish(p);assert.deepEqual(column(),['$']);
 });
-test('active state and heading have inward-pointing markers with reserved slots on inactive cells',()=>{
- const p=setup('s. S ::= A "y"; a. A ::= "x";','xy');
+test('active state and headings use stable framed labels without arrow markers',()=>{
+ const p=setup('s. S ::= A "+"; a. A ::= "x";','x+');
  const head=()=>p.field('parse-table').children[0].children[0].children;
  const activeStateCell=()=>p.field('parse-table').children[1].children.find(row=>row.attributes['aria-current']==='true').children[0];
- assert.equal(activeStateCell().textContent,'▸ 0 ◂');
- assert.equal(head().find(cell=>cell.attributes['aria-label']==='x').textContent,'▸ x ◂');
+ assert.equal(activeStateCell().textContent,'0');assert.match(activeStateCell().children[0].className,/table-label/);
  const widths=head().map(cell=>cell.style.width);
- key(p,'Enter');key(p,'Enter');
- assert.equal(activeStateCell().textContent,'▸ 0 ◂');
- assert.equal(head().find(cell=>cell.attributes['aria-label']==='A').textContent,'▸ A ◂');
- assert.equal(head().find(cell=>cell.attributes['aria-label']==='x').textContent,'x');
+ key(p,'Enter');
+ const operator=head().find(cell=>cell.attributes['aria-label']==='+');
+ assert.equal(operator.textContent,'+');assert.equal(operator.className,'active-column');assert.match(operator.children[0].className,/table-label/);
+ key(p,'Enter');
+ assert.equal(activeStateCell().textContent,'0');
+ const nonterminal=head().find(cell=>cell.attributes['aria-label']==='A');
+ assert.equal(nonterminal.textContent,'A');assert.equal(nonterminal.className,'active-column');
  assert.deepEqual(head().map(cell=>cell.style.width),widths);
- for(const row of p.field('parse-table').children[1].children) {
-  const cell=row.children[0];assert.equal(cell.children[0].className,'table-pointer');assert.equal(cell.children[2].className,'table-pointer');
-  assert.equal(cell.children[0].attributes['aria-hidden'],'true');
-  if(row.attributes['aria-current']!=='true'){assert.equal(cell.children[0].textContent,'');assert.equal(cell.children[2].textContent,'');}
- }
+ assert.ok(!p.field('parse-table').textContent.includes('▸'));assert.ok(!p.field('parse-table').textContent.includes('◂'));
 });

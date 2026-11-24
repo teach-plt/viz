@@ -14,7 +14,7 @@
 
 .action-divider{position:absolute;z-index:5;top:0;bottom:0;right:calc(var(--action-width) + var(--scrollbar-width) - 5px);width:9px;cursor:col-resize;touch-action:none;outline:none}.action-divider:hover::after,.action-divider:focus-visible::after,.history-panel.resizing .action-divider::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px;background:var(--red)}
 
-.game{--history-share:40%}.panels{flex:0 0 var(--history-share)}.table-area{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line)}.table-divider{position:absolute;left:0;right:0;top:-5px;height:9px;z-index:6;cursor:row-resize;touch-action:none;outline:0}.table-divider:hover::after,.table-divider:focus-visible::after,.game.table-resizing .table-divider::after{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--red)}.game.table-resizing,.game.table-resizing *{cursor:row-resize!important;user-select:none}.table-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;outline:0}table{table-layout:fixed;border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{height:var(--table-row-height);padding:0 9px;vertical-align:middle;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}td.state-conflict{background:var(--wash)}td.active-state,th.active-column{color:var(--red)}.shift-cell{background:#fdfcf9}.cell-conflict{background:var(--wash)}.table-pointer{display:inline-block;width:18px;color:var(--red);font-size:12px}.table-action{display:inline-block;border:0;border-radius:3px;min-height:0;padding:0 5px;font:inherit;letter-spacing:normal;background:transparent;cursor:default}.table-action.available{cursor:pointer;color:var(--red)}.table-action.selected{outline:2px solid var(--red);outline-offset:1px}.table-action:hover{background:transparent}.stack sup{color:var(--red);font-size:11px;line-height:0;padding:0 3px}.state-row{cursor:pointer}.state-row:focus-visible{outline:2px solid var(--red);outline-offset:-2px}.state-row.accepted .pointer,.action.accept-action{color:#29744e}
+.game{--history-share:40%}.panels{flex:0 0 var(--history-share)}.table-area{position:relative;display:flex;flex-direction:column;flex:1;min-height:0;border-top:1px solid var(--line)}.table-divider{position:absolute;left:0;right:0;top:-5px;height:9px;z-index:6;cursor:row-resize;touch-action:none;outline:0}.table-divider:hover::after,.table-divider:focus-visible::after,.game.table-resizing .table-divider::after{content:"";position:absolute;left:0;right:0;top:3px;height:3px;background:var(--red)}.game.table-resizing,.game.table-resizing *{cursor:row-resize!important;user-select:none}.table-scroll{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;outline:0}table{table-layout:fixed;border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{height:var(--table-row-height);padding:0 9px;vertical-align:middle;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}td.state-conflict{background:var(--wash)}td.active-state,th.active-column{color:var(--red)}.shift-cell{background:#fdfcf9}.cell-conflict{background:var(--wash)}.table-label{display:inline-block;padding:0 5px;border-radius:3px}.table-action{display:inline-block;border:0;border-radius:3px;min-height:0;padding:0 5px;font:inherit;letter-spacing:normal;background:transparent;cursor:default}.table-action.available{cursor:pointer;color:var(--red)}.table-action.selected,td.active-state .table-label,th.active-column .table-label{outline:2px solid var(--red);outline-offset:1px}.table-action:hover{background:transparent}.stack sup{color:var(--red);font-size:11px;line-height:0;padding:0 3px}.state-row{cursor:pointer}.state-row:focus-visible{outline:2px solid var(--red);outline-offset:-2px}.state-row.accepted .pointer,.action.accept-action{color:#29744e}
 .flavor-selector{display:flex;flex-shrink:0;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.flavor-selector button{min-height:0;padding:8px 11px;border:0;border-right:1px solid var(--line);border-radius:0;white-space:nowrap;font-size:11px;letter-spacing:0}.flavor-selector button:last-child{border-right:0}.flavor-selector button[aria-pressed="true"]{color:var(--red);background:#e9e4dc;box-shadow:inset 0 2px 4px #292b3224}.flavor-selector button:focus-visible{outline-offset:-3px}.header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:650px){header{gap:12px}.flavor-selector button{padding:7px 8px}}
 .column-resizer{position:absolute;top:0;bottom:0;right:0;width:9px;cursor:col-resize;touch-action:none;outline:none}.column-resizer:hover::after,.column-resizer:focus-visible::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2px;background:var(--red)}.table-scroll.column-resizing,.table-scroll.column-resizing *{cursor:col-resize!important;user-select:none}
 .row-height-divider{position:absolute;z-index:7;left:0;right:0;top:calc(var(--table-row-height) - 5px);height:9px;cursor:row-resize;touch-action:none;outline:none}.row-height-divider:hover::after,.row-height-divider:focus-visible::after,.game.row-resizing .row-height-divider::after{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:var(--red)}.game.row-resizing,.game.row-resizing *{cursor:row-resize!important;user-select:none}
@@ -263,9 +263,9 @@ function ensureColumnWidths(columns) {
   // Reserve that space once, then retain relative widths through later renders.
   const base=game.grammar?LR0.canonicalSync(LR0.fromParsed(game.grammar,{augment:false,flavor:'lr0'})):null;
   const widths=columns.map(column=>{
-    let width=Math.max(64,column.label.length*8+(column.symbol?64:28));
+    let width=Math.max(64,column.label.length*8+38);
     for(const state of base?.states||[]) {
-      if(!column.symbol){width=Math.max(width,String(state.id).length*8+58);continue;}
+      if(!column.symbol){width=Math.max(width,String(state.id).length*8+38);continue;}
       const symbol=column.symbol,terminal=!game.grammar.categories.has(symbol.value)||symbol.kind!=='category';
       const key=JSON.stringify([terminal?'t':'n',symbol.value]);
       const transition=symbol.kind==='eof'?null:state.transitions.get(key);
@@ -331,10 +331,6 @@ function addColumnResizer(cell,column,last=false) {
   });
   cell.append(handle);tableHeadingCells.set(column.key,{cell,handle});
 }
-function tableMarker(active,text) {
-  const marker=element('span','table-pointer',active?text:'');
-  marker.setAttribute('aria-hidden','true');return marker;
-}
 function renderTable(active) {
   const head=element('thead'), header=element('tr'), body=element('tbody');
   const table=game.table;
@@ -347,7 +343,7 @@ function renderTable(active) {
   for (const symbol of table ? [...table.tokenColumns,...table.nonterminals] : []) {
     const here=tableColumnKey(symbol)===activeColumn;
     const cell=element('th',here?'active-column':'');cell.scope='col';cell.setAttribute('aria-label',symbol.value);
-    cell.append(tableMarker(here,'▸ '),element('span','column-label',symbol.value),tableMarker(here,' ◂'));
+    cell.append(element('span','table-label column-label',symbol.value));
     cell.title=symbol.kind==='eof' ? 'End of input: parser reduces with given rule' : table.nonterminals.includes(symbol) ? `Parser completed ${symbol.value} and enters given state` : `Parser shifts token ${symbol.value} and enters given state, or reduces with given rule`;
     addColumnResizer(cell,columns.find(column=>column.symbol===symbol),symbol===columns.at(-1).symbol);header.append(cell);
   }
@@ -368,7 +364,7 @@ function renderTable(active) {
     const row=element('tr'), stateCell=element('td',state.conflict?'state-conflict':'');
     const here=state.id===activeNumber;
     if(here)stateCell.className+=' active-state';
-    stateCell.append(tableMarker(here,'▸ '),document.createTextNode(String(state.id)),tableMarker(here,' ◂'));
+    stateCell.append(element('span','table-label state-label',String(state.id)));
     if(here)row.setAttribute('aria-current','true');
     if(state.conflict)stateCell.title=state.conflict;
     row.append(stateCell);
