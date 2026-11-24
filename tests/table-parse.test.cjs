@@ -473,3 +473,15 @@ test('small pointer movement still clicks the icon and keyboard activation works
  start();pill.listeners.pointermove({clientX:420,clientY:310});pill.listeners.pointerup();pill.listeners.click({detail:0});
  assert.equal(p.run('zenMode'),false);
 });
+test('active state and column highlighting follows tokens, pending gotos, EOF and undo',()=>{
+ const p=setup('s. S ::= A "y"; a. A ::= "x";','xy');
+ const column=()=>p.field('parse-table').children[0].children[0].children.filter(cell=>cell.className==='active-column').map(cell=>cell.textContent);
+ const activeStateCells=()=>p.field('parse-table').children[1].children.filter(row=>row.attributes['aria-current']==='true').map(row=>row.children[0]);
+ assert.deepEqual(column(),['x']);assert.equal(activeStateCells().length,1);assert.match(activeStateCells()[0].className,/active-state/);
+ key(p,'Enter');assert.deepEqual(column(),['y']);
+ key(p,'Enter');assert.deepEqual(column(),['A']);
+ key(p,'Enter');assert.deepEqual(column(),['y']);
+ key(p,'ArrowUp');assert.deepEqual(column(),['A']);
+ key(p,'ArrowDown');key(p,'Enter');assert.deepEqual(column(),['$']);
+ finish(p);assert.deepEqual(column(),['$']);
+});
