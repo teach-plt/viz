@@ -458,7 +458,8 @@ test('dragging the Zen icon moves it without toggling and keeps it inside the vi
  assert.equal(pill.style.left,'400px');assert.equal(pill.style.top,'300px');assert.ok(classes.has('dragging'));
  pill.listeners.pointerup();pill.listeners.lostpointercapture();pill.listeners.click({detail:1});
  assert.equal(p.run('zenMode'),true);assert.ok(!classes.has('dragging'));assert.equal(p.run('game.cursor'),0);
- p.run('setZenMode(false)');assert.equal(pill.style.left,'400px');assert.equal(pill.style.top,'300px');
+ p.run('setZenMode(false)');assert.equal(pill.style.left,'');assert.equal(pill.style.top,'');
+ p.run('setZenMode(true)');assert.equal(pill.style.left,'400px');assert.equal(pill.style.top,'300px');
  p.run('setZenMode(true);window.innerWidth=300;window.innerHeight=200;window.listeners.resize()');
  assert.equal(pill.style.left,'248px');assert.equal(pill.style.top,'156px');
  p.run('placeZenPill(-100,-100)');assert.equal(pill.style.left,'8px');assert.equal(pill.style.top,'8px');
@@ -468,7 +469,7 @@ test('small pointer movement still clicks the icon and keyboard activation works
  pill.classList={add(){},remove(){}};pill.getBoundingClientRect=()=>({left:800,top:700,width:44,height:36});pill.setPointerCapture=()=>{};
  const start=()=>pill.listeners.pointerdown({button:0,clientX:820,clientY:710,pointerId:1,preventDefault(){}});
  start();pill.listeners.pointermove({clientX:822,clientY:711});pill.listeners.pointerup();pill.listeners.click({detail:1});
- assert.equal(p.run('zenMode'),true);assert.equal(pill.style.left,undefined);
+ assert.equal(p.run('zenMode'),true);assert.equal(pill.style.left,'');
  start();pill.listeners.pointermove({clientX:420,clientY:310});pill.listeners.pointerup();pill.listeners.click({detail:0});
  assert.equal(p.run('zenMode'),false);
 });

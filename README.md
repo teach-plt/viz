@@ -30,8 +30,8 @@ the action table changes. `table-parse` keeps its unaugmented entrypoint and
 uses EOF only as lookahead, without adding a shiftable EOF token.
 
 `table-parse` also has a Zen-mode prototype: use the floating expand/collapse
-icon or **Alt+Z** to toggle it; **Escape** exits. Drag the icon to move it out of
-the way. Zen mode shows the main area, retaining its headings and resize handles.
+icon or **Alt+Z** to toggle it; **Escape** exits. Outside Zen mode, the icon sits
+in the main area’s lower-right corner. In Zen mode, drag it to move it out of the way. Zen mode shows the main area, retaining its headings and resize handles.
 The parse position and sizing choices survive switching modes. URLs accept
 `zen=1` to open in Zen mode.
 
