@@ -271,14 +271,14 @@ test('LR(1) and LALR(1) parse all contexts of an LR(1)-only grammar correctly',(
 });
 function tableCell(page,state,column) {
  const table=page.field('parse-table'),headings=table.children[0].children[0].children;
- const index=headings.findIndex(cell=>cell.textContent===column);
+ const index=headings.findIndex(cell=>(cell.attributes['aria-label']||cell.textContent)===column);
  assert.ok(index>=0,'column '+column);return table.children[1].children[state].children[index];
 }
 test('reductions occupy their token cells, with EOF last and no Reduce column or lookahead suffix',()=>{
  const grammar='s. S ::= A "b"; t. S ::= B; ra. A ::= "a"; rb. B ::= "a";';
  for(const flavor of ['lr0','lr1','lalr1']) {
   const p=load('?'+new URLSearchParams({grammar,input:'a',flavor}));key(p,'Enter');
-  const headings=p.field('parse-table').children[0].children[0].children.map(c=>c.textContent);
+  const headings=p.field('parse-table').children[0].children[0].children.map(c=>c.attributes['aria-label']||c.textContent);
   assert.deepEqual(headings,['State','b','a','$','S','A','B']);
   const state=p.run('activeState().numbers.at(-1)');
   assert.equal(tableCell(p,state,'b').textContent,flavor==='lr0'?'ra rb':'ra');
@@ -475,7 +475,7 @@ test('small pointer movement still clicks the icon and keyboard activation works
 });
 test('active state and column highlighting follows tokens, pending gotos, EOF and undo',()=>{
  const p=setup('s. S ::= A "y"; a. A ::= "x";','xy');
- const column=()=>p.field('parse-table').children[0].children[0].children.filter(cell=>cell.className==='active-column').map(cell=>cell.textContent);
+ const column=()=>p.field('parse-table').children[0].children[0].children.filter(cell=>cell.className==='active-column').map(cell=>cell.attributes['aria-label']);
  const activeStateCells=()=>p.field('parse-table').children[1].children.filter(row=>row.attributes['aria-current']==='true').map(row=>row.children[0]);
  assert.deepEqual(column(),['x']);assert.equal(activeStateCells().length,1);assert.match(activeStateCells()[0].className,/active-state/);
  key(p,'Enter');assert.deepEqual(column(),['y']);
@@ -484,4 +484,22 @@ test('active state and column highlighting follows tokens, pending gotos, EOF an
  key(p,'ArrowUp');assert.deepEqual(column(),['A']);
  key(p,'ArrowDown');key(p,'Enter');assert.deepEqual(column(),['$']);
  finish(p);assert.deepEqual(column(),['$']);
+});
+test('active state and heading have inward-pointing markers with reserved slots on inactive cells',()=>{
+ const p=setup('s. S ::= A "y"; a. A ::= "x";','xy');
+ const head=()=>p.field('parse-table').children[0].children[0].children;
+ const activeStateCell=()=>p.field('parse-table').children[1].children.find(row=>row.attributes['aria-current']==='true').children[0];
+ assert.equal(activeStateCell().textContent,'▸ 0 ◂');
+ assert.equal(head().find(cell=>cell.attributes['aria-label']==='x').textContent,'▸ x ◂');
+ const widths=head().map(cell=>cell.style.width);
+ key(p,'Enter');key(p,'Enter');
+ assert.equal(activeStateCell().textContent,'▸ 0 ◂');
+ assert.equal(head().find(cell=>cell.attributes['aria-label']==='A').textContent,'▸ A ◂');
+ assert.equal(head().find(cell=>cell.attributes['aria-label']==='x').textContent,'x');
+ assert.deepEqual(head().map(cell=>cell.style.width),widths);
+ for(const row of p.field('parse-table').children[1].children) {
+  const cell=row.children[0];assert.equal(cell.children[0].className,'table-pointer');assert.equal(cell.children[2].className,'table-pointer');
+  assert.equal(cell.children[0].attributes['aria-hidden'],'true');
+  if(row.attributes['aria-current']!=='true'){assert.equal(cell.children[0].textContent,'');assert.equal(cell.children[2].textContent,'');}
+ }
 });

@@ -263,9 +263,9 @@ function ensureColumnWidths(columns) {
   // Reserve that space once, then retain relative widths through later renders.
   const base=game.grammar?LR0.canonicalSync(LR0.fromParsed(game.grammar,{augment:false,flavor:'lr0'})):null;
   const widths=columns.map(column=>{
-    let width=Math.max(64,column.label.length*8+28);
+    let width=Math.max(64,column.label.length*8+(column.symbol?64:28));
     for(const state of base?.states||[]) {
-      if(!column.symbol){width=Math.max(width,String(state.id).length*8+40);continue;}
+      if(!column.symbol){width=Math.max(width,String(state.id).length*8+58);continue;}
       const symbol=column.symbol,terminal=!game.grammar.categories.has(symbol.value)||symbol.kind!=='category';
       const key=JSON.stringify([terminal?'t':'n',symbol.value]);
       const transition=symbol.kind==='eof'?null:state.transitions.get(key);
@@ -331,6 +331,10 @@ function addColumnResizer(cell,column,last=false) {
   });
   cell.append(handle);tableHeadingCells.set(column.key,{cell,handle});
 }
+function tableMarker(active,text) {
+  const marker=element('span','table-pointer',active?text:'');
+  marker.setAttribute('aria-hidden','true');return marker;
+}
 function renderTable(active) {
   const head=element('thead'), header=element('tr'), body=element('tbody');
   const table=game.table;
@@ -341,7 +345,9 @@ function renderTable(active) {
   ensureColumnWidths(columns);tableHeadingCells=new Map();
   const stateHeading=element('th','','State');stateHeading.scope='col';addColumnResizer(stateHeading,columns[0]);header.append(stateHeading);
   for (const symbol of table ? [...table.tokenColumns,...table.nonterminals] : []) {
-    const cell=element('th',tableColumnKey(symbol)===activeColumn?'active-column':'',symbol.value);cell.scope='col';
+    const here=tableColumnKey(symbol)===activeColumn;
+    const cell=element('th',here?'active-column':'');cell.scope='col';cell.setAttribute('aria-label',symbol.value);
+    cell.append(tableMarker(here,'▸ '),element('span','column-label',symbol.value),tableMarker(here,' ◂'));
     cell.title=symbol.kind==='eof' ? 'End of input: parser reduces with given rule' : table.nonterminals.includes(symbol) ? `Parser completed ${symbol.value} and enters given state` : `Parser shifts token ${symbol.value} and enters given state, or reduces with given rule`;
     addColumnResizer(cell,columns.find(column=>column.symbol===symbol),symbol===columns.at(-1).symbol);header.append(cell);
   }
@@ -362,7 +368,7 @@ function renderTable(active) {
     const row=element('tr'), stateCell=element('td',state.conflict?'state-conflict':'');
     const here=state.id===activeNumber;
     if(here)stateCell.className+=' active-state';
-    stateCell.append(element('span','table-pointer',here?'►':''),document.createTextNode(String(state.id)));
+    stateCell.append(tableMarker(here,'▸ '),document.createTextNode(String(state.id)),tableMarker(here,' ◂'));
     if(here)row.setAttribute('aria-current','true');
     if(state.conflict)stateCell.title=state.conflict;
     row.append(stateCell);
