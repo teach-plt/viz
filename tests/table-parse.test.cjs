@@ -501,3 +501,22 @@ test('active state and headings use stable framed labels without arrow markers',
  assert.deepEqual(head().map(cell=>cell.style.width),widths);
  assert.ok(!p.field('parse-table').textContent.includes('▸'));assert.ok(!p.field('parse-table').textContent.includes('◂'));
 });
+test('the selected reduction scrolls into the grammar viewport only when needed',()=>{
+ const p=setup('s. S ::= A; a. A ::= "x";','x');key(p,'Enter');
+ const editor=p.field('grammar'),mirror=p.field('grammar-highlight'),rule=p.run('grammarRuleNodes.get(1)');
+ editor.clientHeight=96;editor.clientWidth=180;
+ editor.getBoundingClientRect=()=>({top:100,left:20});
+ rule.getBoundingClientRect=()=>({top:400-editor.scrollTop,bottom:464-editor.scrollTop,height:64});
+ rule.children[0].getBoundingClientRect=()=>({left:320-editor.scrollLeft,right:400-editor.scrollLeft,width:80});
+ p.run('followGrammarRule()');assert.equal(editor.scrollTop,276);assert.equal(editor.scrollLeft,208);
+ assert.equal(mirror.scrollTop,editor.scrollTop);assert.equal(mirror.scrollLeft,editor.scrollLeft);
+ p.run('followGrammarRule()');assert.equal(editor.scrollTop,276);assert.equal(editor.scrollLeft,208);
+ editor.scrollTop=500;p.run('followGrammarRule()');assert.equal(editor.scrollTop,292);
+ editor.focus();editor.scrollTop=0;p.run('followGrammarRule()');assert.equal(editor.scrollTop,0);
+});
+test('grammar following tracks rule choice and ignores shift and goto actions',()=>{
+ const p=setup('s. S ::= A; t. S ::= B; a. A ::= "x"; b. B ::= "x";','x');
+ assert.equal(p.run('selectedGrammarRule'),null);key(p,'Enter');assert.equal(p.run('selectedGrammarRule'),2);
+ key(p,'ArrowRight');assert.equal(p.run('selectedGrammarRule'),3);
+ key(p,'Enter');assert.equal(p.run('selectedGrammarRule'),null);
+});

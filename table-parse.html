@@ -219,7 +219,8 @@ function replay(actions,model) {
 const $=id=>document.getElementById(id);
 const element=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
 let game=null, activeTraceIndex=0, selectedAction=0, selectedTableAction=null, preferredTableShare=.6;
-let zenMode=false;
+let zenMode=false,selectedGrammarRule=null;
+const grammarRuleNodes=new Map();
 const tableColumnWidths=new Map();
 let tableHeadingCells=new Map();
 const tableRenderedWidths=new Map();
@@ -230,10 +231,10 @@ function syncGrammarScroll() {
 }
 function renderGrammar(active) {
   const available=new Set(availableActions(active,game).filter(a=>a.type==='reduce').map(a=>a.rule));
-  const fragment=document.createDocumentFragment();let position=0;
+  const fragment=document.createDocumentFragment();let position=0;grammarRuleNodes.clear();
   (game.grammar?.rules||[]).forEach((rule,index)=>{
     fragment.append(document.createTextNode(game.source.slice(position,rule.start)));
-    const span=element('span','grammar-rule'+(available.has(index)?' available':''));
+    const span=element('span','grammar-rule'+(available.has(index)?' available':''));grammarRuleNodes.set(index,span);
     span.append(element('span','rule-label',game.source.slice(rule.start,rule.labelEnd)),document.createTextNode(game.source.slice(rule.labelEnd,rule.end)));
     fragment.append(span);position=rule.end;
   });
@@ -335,6 +336,7 @@ function renderTable(active) {
   const head=element('thead'), header=element('tr'), body=element('tbody');
   const table=game.table;
   const actions=availableActions(active,game);selectedAction=actions.length ? (selectedAction+actions.length)%actions.length : 0;
+  selectedGrammarRule=actions[selectedAction]?.type==='reduce'?actions[selectedAction].rule:null;
   const goto=actions.find(action=>action.type==='goto');
   const activeColumn=goto?symbolKey(goto.symbol):game.tokens[active.offset]?symbolKey(game.tokens[active.offset]):LR0.EOF;
   const columns=[{key:'@state',label:'State',symbol:null},...(table?[...table.tokenColumns,...table.nonterminals].map(symbol=>({key:tableColumnKey(symbol),label:symbol.value,symbol})):[])];
@@ -436,7 +438,21 @@ function render() {
 }
 function parserHasFocus() {return document.activeElement===$('table-scroll')||document.activeElement===$('states');}
 function focusParser() {if(!parserHasFocus())$('table-scroll').focus();}
+function followGrammarRule() {
+  const editor=$('grammar'),node=grammarRuleNodes.get(selectedGrammarRule);
+  if(document.activeElement===editor||!node||typeof node.getBoundingClientRect!=='function'||!editor.clientHeight)return;
+  const box=editor.getBoundingClientRect(),rule=node.getBoundingClientRect(),margin=8;
+  const top=box.top+margin,bottom=box.top+editor.clientHeight-margin;
+  if(rule.top<top||rule.height>bottom-top)editor.scrollTop=Math.max(0,editor.scrollTop+rule.top-top);
+  else if(rule.bottom>bottom)editor.scrollTop+=rule.bottom-bottom;
+  // Keep the label visible for indented rules without hiding it to reveal a long RHS.
+  const label=node.children[0].getBoundingClientRect(),left=box.left+margin,right=box.left+editor.clientWidth-margin;
+  if(label.left<left||label.width>right-left)editor.scrollLeft=Math.max(0,editor.scrollLeft+label.left-left);
+  else if(label.right>right)editor.scrollLeft+=label.right-right;
+  syncGrammarScroll();
+}
 function followTableAction() {
+  followGrammarRule();
   if(parserHasFocus())selectedTableAction?.scrollIntoView?.({block:'nearest',inline:'nearest'});
 }
 function followActiveRow() {
@@ -598,7 +614,7 @@ $('states').addEventListener('click',event=>{
 $('parser-input').addEventListener('focus',()=>{$('states').scrollTop=0;});
 $('grammar').addEventListener('input',()=>refreshModel());
 $('grammar').addEventListener('scroll',syncGrammarScroll);
-$('grammar').addEventListener('blur',()=>renderGrammar(activeState()));
+$('grammar').addEventListener('blur',()=>{renderGrammar(activeState());followGrammarRule();});
 $('parser-input').addEventListener('input',()=>refreshModel());
 function parserKeydown(event) {
   if(event.target===$('parser-input'))return;
