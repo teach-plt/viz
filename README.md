@@ -25,6 +25,10 @@ Shift actions come first and are the default in conflicts. Down Arrow replays
 undone steps, then executes the next action at the end of the parsing history. LALR(1) combines the
 lookaheads of canonical LR(1) states with matching LR(0) kernels.
 
+`table-parse` orders the class buttons LR(0) → LALR(1) → LR(1). Black labels
+indicate conflict-free classes; red labels indicate conflicts. Hover for the
+smallest supported class or the conflicting state numbers.
+
 Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when
 the action table changes. `table-parse` keeps its unaugmented entrypoint and
 uses EOF only as lookahead, without adding a shiftable EOF token.

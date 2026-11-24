@@ -520,3 +520,34 @@ test('grammar following tracks rule choice and ignores shift and goto actions',(
  key(p,'ArrowRight');assert.equal(p.run('selectedGrammarRule'),3);
  key(p,'Enter');assert.equal(p.run('selectedGrammarRule'),null);
 });
+test('grammar classification orders flavors by strength and explains the smallest class',()=>{
+ const p=load();
+ assert.ok(html.indexOf('id="flavor-lr0"')<html.indexOf('id="flavor-lalr1"'));
+ assert.ok(html.indexOf('id="flavor-lalr1"')<html.indexOf('id="flavor-lr1"'));
+ assert.equal(p.field('flavor-lr0').className,'grammar-conflict');
+ assert.equal(p.field('flavor-lr0').title,'Grammar is not LR(0); states 2 and 11 have a conflict');
+ assert.equal(p.field('flavor-lalr1').className,'');assert.equal(p.field('flavor-lalr1').title,'Grammar is LALR(1)');
+ assert.equal(p.field('flavor-lr1').className,'');assert.equal(p.field('flavor-lr1').title,'Grammar is LALR(1), thus also LR(1)');
+ p.field('flavor-lalr1').listeners.click();assert.equal(p.field('flavor-lalr1').className,'');
+ assert.equal(p.field('flavor-lalr1').attributes['aria-pressed'],'true');
+ assert.equal(p.field('flavor-lr0').title,'Grammar is not LR(0); states 2 and 11 have a conflict');
+});
+test('classification distinguishes LR(0), LR(1)-only, and ambiguous grammars',()=>{
+ const p=setup('s. S ::= "x";','x');
+ assert.equal(p.field('flavor-lr0').title,'Grammar is LR(0)');
+ assert.equal(p.field('flavor-lalr1').title,'Grammar is LR(0), thus also LALR(1)');
+ assert.equal(p.field('flavor-lr1').title,'Grammar is LR(0), thus also LR(1)');
+ p.edit('grammar','a. S ::= "a" A "d"; b. S ::= "b" A "e"; c. S ::= "a" B "e"; d. S ::= "b" B "d"; x. A ::= "c"; y. B ::= "c";');
+ assert.equal(p.field('flavor-lr1').title,'Grammar is LR(1)');assert.equal(p.field('flavor-lr1').className,'');
+ assert.equal(p.field('flavor-lalr1').className,'grammar-conflict');
+ assert.match(p.field('flavor-lalr1').title,/^Grammar is not LALR\(1\); state \d+ has a conflict$/);
+ p.edit('grammar','p. E ::= E "+" E; x. E ::= "x";');
+ for(const flavor of ['lr0','lalr1','lr1']){assert.equal(p.field('flavor-'+flavor).className,'grammar-conflict');assert.match(p.field('flavor-'+flavor).title,/^Grammar is not/);}
+});
+test('classification updates after grammar errors and reuses analysis for whitespace and input edits',()=>{
+ const p=setup('s. S ::= "x";','x');p.run('globalThis.previousAnalysis=getFlavorAnalysis(game.grammar)');
+ p.edit('parser-input','xx');assert.equal(p.run('getFlavorAnalysis(game.grammar)===previousAnalysis'),true);
+ p.edit('grammar','  s . S ::= "x" ; ');assert.equal(p.run('getFlavorAnalysis(game.grammar)===previousAnalysis'),true);
+ p.edit('grammar','bad grammar');assert.match(p.field('flavor-lr0').title,/classification unavailable/);
+ p.edit('grammar','s. S ::= "x";');assert.equal(p.field('flavor-lr0').title,'Grammar is LR(0)');
+});
