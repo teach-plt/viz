@@ -148,13 +148,14 @@ test('graph updates preserve planned positions, manual overrides, viewport, and 
 function loadPage(search='') {
   const elements=new Map();let document;
   class Element {
-    constructor(tag='div') {this.tagName=tag;this.children=[];this.dataset={};this.style={};this.attributes={};this.listeners={};this.value='';this.className='';this.hidden=true;this.offsetTop=0;this.offsetHeight=34;this.offsetWidth=240;this.clientHeight=440;this.scrollTop=0;this.selectionStart=0;
+    constructor(tag='div') {this.tagName=tag;this.children=[];this.dataset={};this.style={setProperty(k,v){this[k]=v}};this.attributes={};this.listeners={};this.value='';this.className='';this.hidden=true;this.offsetTop=0;this.offsetHeight=34;this.offsetWidth=240;this.clientHeight=440;this.clientWidth=800;this.scrollTop=0;this.selectionStart=0;
       this.classList={add:name=>{this.className=[...new Set([...this.className.split(' ').filter(Boolean),name])].join(' ')},remove:name=>{this.className=this.className.split(' ').filter(n=>n!==name).join(' ')},contains:name=>this.className.split(' ').includes(name)};
     }
     append(...items){for(const child of items){if(child.fragment){this.append(...child.children)}else{child.parentElement=this;this.children.push(child)}}}
     replaceChildren(...items){this.children=[];this.append(...items)}
     setAttribute(name,value){this.attributes[name]=value}
     addEventListener(name,fn){this.listeners[name]=fn}
+    setPointerCapture(){}
     focus(){document.activeElement=this}select(){}setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
     closest(selector){return selector==='.step-row'?(this.className.split(' ').includes('step-row')?this:this.parentElement?.closest(selector)):null}
     getBoundingClientRect(){return {left:20,top:20,bottom:54}}
@@ -178,10 +179,9 @@ test('tooltips default on, switch off globally, and survive URL save/restore',()
 test('compact table has hover explanations and grammar errors mark the heading',() => {
   const page=loadPage();
   const headings=page.get('parse-table').children[0].children[0].children;
-  assert.deepEqual(headings.map(h=>h.textContent),['State','Reduce','$','+','Integer','E','T']);
-  assert.equal(headings[1].dataset.tooltip,'Parser reduces with given rule');
-  assert.equal(headings[3].dataset.tooltip,'Parser shifts token + and enters given state');
-  assert.equal(headings[5].dataset.tooltip,'Parser completed E and enters given state');
+  assert.deepEqual(headings.map(h=>h.textContent),['State','+','Integer','$','E','T']);
+  assert.equal(headings[1].dataset.tooltip,'Parser shifts token + and enters given state');
+  assert.equal(headings[4].dataset.tooltip,'Parser completed E and enters given state');
   assert.equal(page.get('step-list').children[0].dataset.tooltip,'Add parse items for non-terminal E to state 0');
   page.get('grammar').value='bad grammar';page.get('grammar').listeners.input();
   assert.ok(page.get('grammar-heading').classList.contains('invalid'));
@@ -191,7 +191,7 @@ test('compact table has hover explanations and grammar errors mark the heading',
   assert.equal(page.get('grammar-heading').textContent,'LBNF GRAMMAR');
   page.run('readGrammar();render();confirm();confirm();confirm();confirm();');
   const rows=page.get('parse-table').children[1].children;
-  const accept=rows.flatMap(row=>row.children[1].children).find(span=>span.textContent==='accept');
+  const accept=rows.flatMap(row=>row.children.flatMap(cell=>cell.children)).find(span=>span.textContent==='accept');
   assert.ok(accept);assert.equal(accept.dataset.tooltip,'Parsing finished successfully');
 });
 test('canonical pre-planning includes exactly the final graph under different action orders',async () => {
@@ -284,4 +284,118 @@ test('lookahead flavors reserve labels and routes for every final state',async()
    for(const t of state.transitions.values())assert.ok(plan.edges.has(Layout.edgeKey(state.key,t.symbol.key,interactive.states[t.to].key)));
   }
  }
+});
+
+const nodeText=node=>(node.textContent||'')+(node.children||[]).map(nodeText).join('');
+function completedPage(source=L.DEFAULT_GRAMMAR,flavor='lr0') {
+  const done=finish(L.parseGrammar(source,flavor));
+  const page=loadPage('?'+new URLSearchParams({grammar:source,flavor,steps:JSON.stringify(done.steps)}));
+  return {page,model:done.model,steps:done.steps};
+}
+function tableRows(page){return page.get('parse-table').children[1].children;}
+function headerLabels(page){return page.get('parse-table').children[0].children[0].children.map(h=>h.textContent);}
+test('headers match motto/selector order and lr-gen retains its table heading and compact credit',()=>{
+  const tableHTML=fs.readFileSync(require('node:path').join(__dirname,'../table-parse.html'),'utf8');
+  for(const source of [html,tableHTML]) {
+    const header=source.match(/<header>[\s\S]*?<\/header>/)[0];
+    assert.ok(header.indexOf('class="badge"')<header.indexOf('class="flavor-selector"'));
+    assert.deepEqual([...header.matchAll(/id="flavor-([^"]+)"/g)].map(m=>m[1]),['lr0','lalr1','lr1']);
+  }
+  assert.match(html,/<h2>PARSE TABLE<\/h2>/);assert.ok(!html.includes('<footer>'));
+  assert.match(html,/id="url"[^>]*><span class="design-credit">Design 2026<br>by Andreas Abel<\/span>/);
+});
+test('lr-gen classifies the complete grammar, with no negative explanation and independent pressed state',()=>{
+  const page=loadPage('?grammar='+encodeURIComponent('s. S ::= A "a"; t. S ::= "b"; a. A ::= ;'));
+  assert.equal(page.get('flavor-lr0').dataset.tooltip,'Grammar is not LR(0)');
+  assert.equal(page.get('flavor-lr0').className,'grammar-conflict');
+  assert.equal(page.get('flavor-lalr1').dataset.tooltip,'Grammar is LALR(1)');
+  assert.equal(page.get('flavor-lr1').dataset.tooltip,'Grammar is LALR(1), thus also LR(1)');
+  assert.equal(page.run('cursor'),0);
+  page.get('flavor-lalr1').listeners.click();assert.equal(page.get('flavor-lalr1').className,'');
+  assert.equal(page.get('flavor-lalr1').attributes['aria-pressed'],'true');
+  page.run('confirm();confirm()');page.get('flavor-lr1').listeners.click();assert.equal(page.run('cursor'),0);
+  const hard='s1. S ::= "a" A "d"; s2. S ::= "b" A "e"; s3. S ::= "a" B "e"; s4. S ::= "b" B "d"; a. A ::= "c"; b. B ::= "c";';
+  page.get('grammar').value=hard;page.get('grammar').listeners.input();
+  assert.equal(page.get('flavor-lalr1').dataset.tooltip,'Grammar is not LALR(1)');
+  assert.equal(page.get('flavor-lr1').dataset.tooltip,'Grammar is LR(1)');
+  page.get('grammar').value='p. E ::= E "+" E; n. E ::= Integer;';page.get('grammar').listeners.input();
+  for(const name of ['lr0','lalr1','lr1'])assert.equal(page.get('flavor-'+name).dataset.tooltip,'Grammar is not '+L.flavorText(name));
+});
+test('classification caches whitespace edits, clears stale errors, and obeys Tooltips off',()=>{
+  const page=loadPage(),analysis=page.run('flavorAnalysisCache');
+  page.get('grammar').value+='\n';page.get('grammar').listeners.input();assert.equal(page.run('flavorAnalysisCache'),analysis);
+  page.get('grammar').value='bad grammar';page.get('grammar').listeners.input();
+  assert.equal(page.get('flavor-lr0').className,'');assert.match(page.get('flavor-lr0').dataset.tooltip,/classification unavailable/);
+  page.get('grammar').value=L.DEFAULT_GRAMMAR;page.get('grammar').listeners.input();
+  assert.equal(page.get('flavor-lr0').dataset.tooltip,'Grammar is LR(0)');
+  page.run("showTooltip($('flavor-lr0'))");assert.equal(page.get('tooltip').hidden,false);
+  page.get('tooltips').listeners.click();page.run("showTooltip($('flavor-lr0'))");assert.equal(page.get('tooltip').hidden,true);
+  page.get('clear').listeners.click();assert.equal(page.get('flavor-lr0').dataset.tooltip,'');
+});
+test('completed tables place shift numbers before labels and accept under the final $ token',()=>{
+  const {page,model}=completedPage('p. E ::= E "+" E; n. E ::= Integer;');
+  const columns=headerLabels(page);assert.deepEqual(columns,['State','+','Integer','$','E']);
+  const rows=tableRows(page);let sawConflict=false;
+  for(const state of model.states)for(const [index,label] of columns.entries()) {
+    if(!index)continue;const cell=rows[state.id].children[index];
+    if(cell.classList.contains('cell-conflict')) {
+      sawConflict=true;const entries=cell.children.map(nodeText);
+      assert.match(entries[0],/^\d+$/);assert.ok(entries.slice(1).includes('p'));
+      assert.equal(cell.dataset.tooltip,'Shift/reduce conflict');
+      assert.ok(rows[state.id].children[0].classList.contains('state-conflict'));
+    }
+    assert.ok(!nodeText(cell).includes('{'));
+    if(label!=='E')assert.ok(cell.classList.contains('shift-cell'));
+  }
+  assert.ok(sawConflict);
+  const acceptRow=rows.find(row=>nodeText(row).includes('accept'));
+  const acceptCell=acceptRow.children[columns.indexOf('$')];
+  assert.equal(nodeText(acceptCell),'accept');assert.equal(acceptCell.children[0].dataset.tooltip,'Parsing finished successfully');
+});
+test('LR(1) and LALR(1) put reductions only in their lookahead columns while LR(0) uses every token',()=>{
+  const source='s. S ::= A "b"; a. A ::= "a";';
+  for(const flavor of ['lr0','lr1','lalr1']) {
+    const {page,model}=completedPage(source,flavor),columns=headerLabels(page),rows=tableRows(page);
+    const state=model.states.find(s=>[...s.reductions.keys()].some(r=>model.grammar.rules[r].label==='a'));
+    const row=rows[state.id];
+    const reductionColumns=columns.filter((label,i)=>i&&row.children[i].children.some(n=>nodeText(n)==='a'));
+    assert.deepEqual(reductionColumns,flavor==='lr0'?['b','a','$']:['b']);
+  }
+});
+test('undo retains gray table entries and redo restores them without rebuilding widths',()=>{
+  const {page,steps}=completedPage();const columns=headerLabels(page);
+  const before=page.run('[...tableColumnWidths.values()]');
+  page.run('navigate(0)');
+  const entries=tableRows(page).flatMap(r=>r.children.slice(1).flatMap(c=>c.children));
+  assert.ok(entries.length);assert.ok(entries.every(n=>n.classList.contains('ghost')||n.textContent===' '));
+  assert.ok(tableRows(page).every(r=>!r.children[0].classList.contains('state-conflict')));
+  page.run('navigate('+steps.length+')');
+  assert.ok(tableRows(page).flatMap(r=>r.children.slice(1).flatMap(c=>c.children)).every(n=>!n.classList.contains('ghost')));
+  assert.deepEqual(headerLabels(page),columns);assert.deepEqual(page.run('[...tableColumnWidths.values()]'),before);
+});
+test('table columns fill the viewport, retain proportions across flavors, and resize by pointer or keyboard',()=>{
+  const page=loadPage();const widths=()=>Array.from(page.run('[...tableRenderedWidths.values()]'));
+  const sum=()=>widths().reduce((a,b)=>a+b,0);
+  assert.ok(Math.abs(sum()-800)<1e-8);
+  let headers=page.get('parse-table').children[0].children[0].children;
+  const handle=headers[1].children[0],original=widths();
+  handle.listeners.pointerdown({button:0,clientX:200,pointerId:1,preventDefault(){},stopPropagation(){}});
+  handle.listeners.pointermove({clientX:220});handle.listeners.pointerup();
+  assert.ok(Math.abs(widths()[1]-original[1]-20)<1e-8);assert.ok(Math.abs(sum()-800)<1e-8);
+  const dragged=widths();page.get('flavor-lr1').listeners.click();assert.deepEqual(widths(),dragged);
+  page.get('table-scroll').clientWidth=1000;page.run('applyColumnWidths()');
+  widths().forEach((w,i)=>assert.ok(Math.abs(w-dragged[i]*1.25)<1e-8));
+  headers=page.get('parse-table').children[0].children[0].children;
+  const before=widths()[1];headers[1].children[0].listeners.keydown({key:'ArrowLeft',preventDefault(){},stopPropagation(){}});
+  assert.ok(Math.abs(widths()[1]-before+8)<1e-8);assert.ok(Math.abs(sum()-1000)<1e-8);
+});
+test('heading-bottom handle changes all table row heights, clamps, and preserves construction state',()=>{
+  const page=loadPage(),handle=page.get('row-height-divider');page.run('confirm();confirm()');
+  handle.listeners.pointerdown({button:0,clientY:30,pointerId:1,preventDefault(){}});
+  handle.listeners.pointermove({clientY:40});handle.listeners.pointerup();
+  assert.equal(page.get('table-frame').style['--table-row-height'],'42px');assert.equal(page.run('cursor'),2);
+  handle.listeners.keydown({key:'ArrowUp',shiftKey:true,preventDefault(){}});assert.equal(page.run('tableRowHeight'),34);
+  page.run('setTableRowHeight(0)');assert.equal(page.run('tableRowHeight'),24);
+  page.run('setTableRowHeight(999)');assert.equal(handle.attributes['aria-valuenow'],'96');
+  page.get('flavor-lr1').listeners.click();assert.equal(page.run('tableRowHeight'),96);
 });

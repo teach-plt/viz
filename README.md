@@ -35,9 +35,22 @@ Shift actions come first and are the default in conflicts. Down Arrow replays
 undone steps, then executes the next action at the end of the parsing history. LALR(1) combines the
 lookaheads of canonical LR(1) states with matching LR(0) kernels.
 
-`table-parse` orders the class buttons LR(0) → LALR(1) → LR(1). Black labels
-indicate conflict-free classes; red labels indicate conflicts. Hover for the
-smallest supported class or the conflicting state numbers.
+Both LR apps order the class buttons LR(0) → LALR(1) → LR(1), after the motto.
+Black labels indicate conflict-free classes; red labels indicate conflicts. Hover
+for the smallest supported class. In `table-parse`, negative tooltips also list
+conflicting states; `lr-gen` leaves the reason for the learner to discover.
+Classification uses the complete grammar, independently of construction progress.
+
+Both tables place reductions in token columns, with shift destinations first and
+`$` last among tokens. Conflict cells and state cells have a red tint. Column
+widths persist across flavor switches and resize proportionally with the window;
+drag column separators to adjust them. Drag below the table headings to adjust
+all row heights. In `lr-gen`, undone entries stay gray, and the augmented rule
+retains its explicit `$` shift followed by `accept`.
+
+`lr-gen` uses [Cytoscape.js](https://js.cytoscape.org/) and ELK for its offline
+automaton display. Their licenses are included in `vendor/`; this project uses
+the BSD 3-clause license.
 
 Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when
 the action table changes. `table-parse` keeps its unaugmented entrypoint and

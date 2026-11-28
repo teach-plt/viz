@@ -7,11 +7,29 @@
 <title>lr-gen · LR(0) automaton generation</title>
 <style>
 :root{color-scheme:light;--paper:#faf8f4;--ink:#292b32;--muted:#77766f;--line:#e3dfd7;--red:#b93838;--wash:#fcf0ed;--green:#29744e;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1480px;margin:auto;padding:34px 28px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}h1{font-size:36px;letter-spacing:-1.6px;line-height:1;margin:0;font-weight:750}h1 span{color:var(--red)}.badge{border:1px solid var(--line);border-radius:30px;padding:8px 14px;font-size:12px}a{color:var(--muted)}button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:white;color:var(--ink);font-size:11px;font-weight:650;letter-spacing:.6px}button:hover{background:#efede7}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}.board{display:grid;grid-template-columns:260px minmax(0,1fr);border:1px solid var(--line);border-radius:18px;background:white;overflow:hidden;box-shadow:0 8px 30px #292b3205}.steps-panel{border-right:1px solid var(--line);min-width:0}.panel-head{height:47px;background:#f5f3ee;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 17px}.heading,label{font-size:10px;letter-spacing:1.5px;font-weight:700;color:var(--muted)}.count{font:11px var(--mono);color:var(--muted)}#step-list{height:440px;overflow:auto;padding:10px 0;scrollbar-width:thin}.step-row{position:relative;display:flex;align-items:center;min-height:34px;padding:4px 14px;gap:8px;font:13px/26px var(--mono);white-space:pre;cursor:pointer}.step-row:hover{background:#faf8f4}.step-row.future{color:#bbb7b0}.step-row.current{background:var(--wash);cursor:text}.marker{width:13px;flex-shrink:0;color:var(--red);font-size:10px}.step-code{white-space:pre}.editor{position:relative;min-width:0;flex:1;height:26px;overflow:hidden}.completion{position:absolute;inset:0;pointer-events:none;color:#b9b4ad;font:13px/26px var(--mono);white-space:pre}.completion .typed{visibility:hidden}#step-input{position:relative;display:block;width:100%;height:26px;padding:0;border:0;outline:0;background:transparent;color:var(--ink);font:13px/26px var(--mono);box-shadow:none;border-radius:0}#step-input.invalid{color:var(--red)}#step-input.completed{color:var(--green);-webkit-text-fill-color:var(--green);opacity:1;font-weight:bold}.graph-panel{min-width:0}.graph-actions{display:flex;align-items:center;gap:8px}.graph-actions button{padding:4px 9px;font-size:10px}#graph{height:440px;position:relative;background:radial-gradient(#e8e3db .7px,transparent .7px);background-size:18px 18px}.lower{margin-top:22px;display:grid;grid-template-columns:minmax(270px,36%) minmax(0,1fr);gap:24px}.grammar-panel,.table-panel{min-width:0}.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.section-title h2{margin:0;font-size:10px;letter-spacing:1.5px;color:var(--muted)}#accept-rule{padding:11px 14px;border:1px solid var(--line);border-radius:10px 10px 0 0;background:#f5f3ee;font:13px/1.6 var(--mono);overflow:auto;white-space:pre}#grammar{width:100%;display:block;min-height:208px;resize:vertical;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:12px 14px;font:13px/1.7 var(--mono);color:var(--ink);background:white;tab-size:2}.table-scroll{overflow:auto;resize:vertical;height:265px;min-height:100px;border:1px solid var(--line);border-radius:10px;background:white}table{border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{padding:5px 9px;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}.ghost{color:#bcb7b0}.conflict{color:var(--red);background:#fcf0ed}.conflict-note{font-size:11px;color:var(--red)}.bottom{display:flex;align-items:center;gap:10px;margin-top:24px}#url{min-width:0;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:white;font:12px var(--mono);color:var(--ink)}#notice{min-height:22px;margin:10px 0;color:var(--red);font-size:12px;white-space:pre-wrap}footer{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding-top:14px;margin-top:10px;color:var(--muted);font-size:11px}.legend{font-size:11px;color:var(--muted)}.legend b{font-weight:600}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:800px){main{padding:24px 14px}.board{grid-template-columns:220px minmax(0,1fr)}.lower{grid-template-columns:1fr}.badge{display:none}#graph,#step-list{height:390px}footer{flex-wrap:wrap}}@media(max-width:520px){.board{grid-template-columns:1fr}.steps-panel{border-right:0;border-bottom:1px solid var(--line)}#step-list{height:180px}#graph{height:350px}.bottom{flex-wrap:wrap}#url{flex-basis:100%}.legend{display:none}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1480px;margin:auto;padding:34px 28px 24px}header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}h1{font-size:36px;letter-spacing:-1.6px;line-height:1;margin:0;font-weight:750}h1 span{color:var(--red)}.badge{border:1px solid var(--line);border-radius:30px;padding:8px 14px;font-size:12px}a{color:var(--muted)}button,input,textarea{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:white;color:var(--ink);font-size:11px;font-weight:650;letter-spacing:.6px}button:hover{background:#efede7}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--red);outline-offset:2px}.board{display:grid;grid-template-columns:260px minmax(0,1fr);border:1px solid var(--line);border-radius:18px;background:white;overflow:hidden;box-shadow:0 8px 30px #292b3205}.steps-panel{border-right:1px solid var(--line);min-width:0}.panel-head{height:47px;background:#f5f3ee;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 17px}.heading,label{font-size:10px;letter-spacing:1.5px;font-weight:700;color:var(--muted)}.count{font:11px var(--mono);color:var(--muted)}#step-list{height:440px;overflow:auto;padding:10px 0;scrollbar-width:thin}.step-row{position:relative;display:flex;align-items:center;min-height:34px;padding:4px 14px;gap:8px;font:13px/26px var(--mono);white-space:pre;cursor:pointer}.step-row:hover{background:#faf8f4}.step-row.future{color:#bbb7b0}.step-row.current{background:var(--wash);cursor:text}.marker{width:13px;flex-shrink:0;color:var(--red);font-size:10px}.step-code{white-space:pre}.editor{position:relative;min-width:0;flex:1;height:26px;overflow:hidden}.completion{position:absolute;inset:0;pointer-events:none;color:#b9b4ad;font:13px/26px var(--mono);white-space:pre}.completion .typed{visibility:hidden}#step-input{position:relative;display:block;width:100%;height:26px;padding:0;border:0;outline:0;background:transparent;color:var(--ink);font:13px/26px var(--mono);box-shadow:none;border-radius:0}#step-input.invalid{color:var(--red)}#step-input.completed{color:var(--green);-webkit-text-fill-color:var(--green);opacity:1;font-weight:bold}.graph-panel{min-width:0}.graph-actions{display:flex;align-items:center;gap:8px}.graph-actions button{padding:4px 9px;font-size:10px}#graph{height:440px;position:relative;background:radial-gradient(#e8e3db .7px,transparent .7px);background-size:18px 18px}.lower{margin-top:22px;display:grid;grid-template-columns:minmax(270px,36%) minmax(0,1fr);gap:24px}.grammar-panel,.table-panel{min-width:0}.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.section-title h2{margin:0;font-size:10px;letter-spacing:1.5px;color:var(--muted)}#accept-rule{padding:11px 14px;border:1px solid var(--line);border-radius:10px 10px 0 0;background:#f5f3ee;font:13px/1.6 var(--mono);overflow:auto;white-space:pre}#grammar{width:100%;display:block;min-height:208px;resize:vertical;border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:12px 14px;font:13px/1.7 var(--mono);color:var(--ink);background:white;tab-size:2}.table-scroll{overflow:auto;resize:vertical;height:265px;min-height:100px;border:1px solid var(--line);border-radius:10px;background:white}table{border-collapse:separate;border-spacing:0;width:100%;font:13px/1.5 var(--mono);text-align:center}th,td{padding:5px 9px;border-right:1px solid #efede7;border-bottom:1px solid #efede7;white-space:nowrap}th{background:#f5f3ee;color:var(--muted);font-size:11px;font-weight:600;position:sticky;top:0;z-index:1}th:last-child,td:last-child{border-right:0}tr:last-child td{border-bottom:0}td:first-child{font-weight:bold;background:#fdfcf9}.ghost{color:#bcb7b0}.bottom{display:flex;align-items:center;gap:10px;margin-top:24px}#url{min-width:0;flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:white;font:12px var(--mono);color:var(--ink)}#notice{min-height:22px;margin:10px 0;color:var(--red);font-size:12px;white-space:pre-wrap}.legend{font-size:11px;color:var(--muted)}.legend b{font-weight:600}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:800px){main{padding:24px 14px}.board{grid-template-columns:220px minmax(0,1fr)}.lower{grid-template-columns:1fr}.badge{display:none}#graph,#step-list{height:390px}}@media(max-width:520px){.board{grid-template-columns:1fr}.steps-panel{border-right:0;border-bottom:1px solid var(--line)}#step-list{height:180px}#graph{height:350px}.bottom{flex-wrap:wrap}#url{flex-basis:100%}.legend{display:none}}
 
-.header-actions{display:flex;align-items:center;gap:12px}.tooltip{position:fixed;z-index:20;max-width:min(420px,calc(100vw - 24px));padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fffdf9;color:var(--ink);font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 18px #292b321a;pointer-events:none;white-space:pre-line}.tooltip[hidden]{display:none}#grammar-heading.invalid{color:var(--red)}.state-conflict{color:var(--red)}.table-scroll:focus-visible{outline:2px solid var(--red);outline-offset:2px}
-.flavor-selector{display:flex;flex-shrink:0;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.flavor-selector button{min-height:0;padding:8px 11px;border:0;border-right:1px solid var(--line);border-radius:0;white-space:nowrap;font-size:11px;letter-spacing:0}.flavor-selector button:last-child{border-right:0}.flavor-selector button[aria-pressed="true"]{color:var(--red);background:#e9e4dc;box-shadow:inset 0 2px 4px #292b3224}.flavor-selector button:focus-visible{outline-offset:-3px}.header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:650px){header{gap:12px}.flavor-selector button{padding:7px 8px}}
+.header-actions{display:flex;align-items:center;gap:12px}.tooltip{position:fixed;z-index:20;max-width:min(420px,calc(100vw - 24px));padding:9px 12px;border:1px solid var(--line);border-radius:8px;background:#fffdf9;color:var(--ink);font:12px/1.5 system-ui,sans-serif;box-shadow:0 4px 18px #292b321a;pointer-events:none;white-space:pre-line}.tooltip[hidden]{display:none}#grammar-heading.invalid{color:var(--red)}.table-scroll:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.flavor-selector{display:flex;flex-shrink:0;gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden}.flavor-selector button{min-height:0;padding:8px 11px;border:0;border-right:1px solid var(--line);border-radius:0;white-space:nowrap;font-size:11px;letter-spacing:0}.flavor-selector button.grammar-conflict{color:var(--red)}.flavor-selector button:last-child{border-right:0}.flavor-selector button[aria-pressed="true"]{background:#e9e4dc;box-shadow:inset 0 2px 4px #292b3224}.flavor-selector button:focus-visible{outline-offset:-3px}.header-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}@media(max-width:650px){header{gap:12px}.flavor-selector button{padding:7px 8px}}
+
+/* Match table-parse while retaining the independently resizable table viewport. */
+:root{--table-row-height:32px}
+.badge{padding:8px 13px;font:11px var(--mono);letter-spacing:1px;white-space:nowrap}
+.table-frame{position:relative;min-width:0}
+table{table-layout:fixed}th,td{height:var(--table-row-height);padding:0 9px;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+td.state-conflict,.cell-conflict{background:var(--wash)}.shift-cell{background:#fdfcf9}
+.table-entry{display:inline-block;padding:0 5px}
+.column-resizer{position:absolute;top:0;bottom:0;right:0;width:9px;cursor:col-resize;touch-action:none;outline:none}
+.column-resizer:hover::after,.column-resizer:focus-visible::after{content:"";position:absolute;top:0;bottom:0;right:0;width:2px;background:var(--red)}
+.table-scroll.column-resizing,.table-scroll.column-resizing *{cursor:col-resize!important;user-select:none}
+.row-height-divider{position:absolute;z-index:7;left:0;right:0;top:calc(var(--table-row-height) - 5px);height:9px;cursor:row-resize;touch-action:none;outline:none}
+.row-height-divider:hover::after,.row-height-divider:focus-visible::after,.table-frame.row-resizing .row-height-divider::after{content:"";position:absolute;left:0;right:0;top:4px;height:2px;background:var(--red)}
+.table-frame.row-resizing,.table-frame.row-resizing *{cursor:row-resize!important;user-select:none}
+.bottom{gap:18px;margin-top:22px}.bottom>button{border-radius:9px;padding:13px 16px;min-height:44px;font-weight:700;letter-spacing:1px}
+#url{padding:11px 13px;font:13px/1.6 var(--mono);border-radius:9px;outline:none}#url:focus{border-color:var(--red);box-shadow:0 0 0 3px #b9383810}
+.design-credit{flex-shrink:0;text-align:right;font-size:11px;color:var(--muted);white-space:nowrap}
+@media(max-width:520px){.bottom{gap:10px}#url{flex-basis:calc(100% - 110px)}.design-credit{margin-left:auto}}
 </style>
 <script src="vendor/cytoscape.min.js"></script>
 <script src="vendor/elk.bundled.js"></script>
@@ -20,7 +38,7 @@
 </head>
 <body>
 <main>
-<header><h1 data-tooltip="Build an LR-automaton.">LR<span>-gen</span></h1><div class="header-actions"><div class="badge">Build an LR-automaton.</div><div class="flavor-selector" role="group" aria-label="Parser flavor"><button id="flavor-lr0" type="button" aria-pressed="true">LR(0)</button><button id="flavor-lr1" type="button" aria-pressed="false">LR(1)</button><button id="flavor-lalr1" type="button" aria-pressed="false">LALR(1)</button></div><button id="tooltips" type="button" aria-pressed="true">TOOLTIPS ON</button></div></header>
+<header><h1 data-tooltip="Build an LR-automaton.">LR<span>-gen</span></h1><div class="header-actions"><div class="badge">Build an LR-automaton.</div><div class="flavor-selector" role="group" aria-label="Parser flavor"><button id="flavor-lr0" type="button" aria-pressed="true">LR(0)</button><button id="flavor-lalr1" type="button" aria-pressed="false">LALR(1)</button><button id="flavor-lr1" type="button" aria-pressed="false">LR(1)</button></div><button id="tooltips" type="button" aria-pressed="true">TOOLTIPS ON</button></div></header>
 <section class="board" aria-label="LR automaton construction">
   <section class="steps-panel"><div class="panel-head"><span class="heading" id="steps-heading">STEPS</span></div><div id="step-list" aria-labelledby="steps-heading"></div></section>
   <section class="graph-panel"><div class="panel-head"><span class="heading" id="automaton-heading" data-tooltip="Drag nodes to arrange them. Pan or zoom to explore; FIT shows the whole automaton.">LR(0)-AUTOMATON</span><div class="graph-actions"><span id="layout-status" class="count" role="status" aria-live="polite"></span><button id="fit" data-tooltip="Fit the automaton in the view">FIT</button></div></div><div id="graph" role="img" aria-label="LR(0) states and labelled transitions"></div></section>
@@ -28,11 +46,11 @@
 <span id="step-help" class="sr-only">Enter or ↓ confirms. ↑ undoes. ← and → cycle choices. Type to filter; click a step to revisit.</span>
 <section class="lower">
   <div class="grammar-panel"><div class="section-title"><label for="grammar" id="grammar-heading" data-tooltip="Edit the grammar, then return to Steps to restart the construction.">LBNF GRAMMAR</label><span class="count">&nbsp;</span></div><div id="accept-rule" data-tooltip="Entrypoint for the parser" aria-label="Automatically added start production"></div><textarea id="grammar" spellcheck="false" aria-describedby="grammar-hint"></textarea><span id="grammar-hint" class="sr-only">Use labelled LBNF productions. Returning focus to Steps applies a changed grammar and resets the construction.</span></div>
-  <div class="table-panel"><div class="section-title"><h2>PARSE TABLE</h2><span id="conflict-count" class="conflict-note"></span></div><div class="table-scroll" tabindex="0" aria-label="Resizable parse table"><table id="parse-table" aria-label="LR(0) parse table"></table></div></div>
+  <div class="table-panel"><div class="section-title"><h2>PARSE TABLE</h2></div><div class="table-frame" id="table-frame"><div id="row-height-divider" class="row-height-divider" role="separator" tabindex="0" aria-label="Resize all table rows" aria-orientation="horizontal" aria-controls="parse-table" aria-valuemin="24" aria-valuemax="96" aria-valuenow="32" data-tooltip="Drag to resize all table rows, or use Up and Down arrow keys."></div><div class="table-scroll" id="table-scroll" tabindex="0" aria-label="Resizable parse table"><table id="parse-table" aria-label="LR(0) parse table"></table></div></div></div>
 </section>
-<div class="bottom"><button id="clear">CLEAR</button><button id="save">SAVE ↗</button><input id="url" aria-label="Saved game URL" readonly placeholder="Save a link to the confirmed steps" spellcheck="false"></div>
+<div class="bottom"><button id="clear">CLEAR</button><button id="save">SAVE ↗</button><input id="url" aria-label="Saved game URL" readonly placeholder="Save a link to the confirmed steps" spellcheck="false"><span class="design-credit">Design 2026<br>by Andreas Abel</span></div>
 <p id="notice" role="status" aria-live="polite"></p>
-<footer><span><a href="shift-red.html">shift-red</a> · LR parser visualizations</span><span>Graph: <a href="https://js.cytoscape.org/">Cytoscape.js</a> · runs offline</span><span>Design 2026 by Andreas Abel · BSD 3-clause license</span></footer>
+
 </main>
 <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
 <script>
@@ -43,8 +61,34 @@ const make = (tag,cls,text) => { const el = document.createElement(tag); if (cls
 let grammar = null, appliedSource = null, history = [], cursor = 0, prefix = '', choice = 0, choices = [], selected = null, current = null, full = null;
 const params = new URLSearchParams(location.search);
 let parserFlavor=LR0.normalizeFlavor(params.get('flavor'));
+const FLAVOR_ORDER=['lr0','lalr1','lr1'];
+let flavorAnalysisCache=null;
+function getFlavorAnalysis(source) {
+  const parsed=LR0.parseGrammar(source,'lr0');
+  const key=JSON.stringify(parsed.rules.map(r=>[r.label,r.lhs,r.rhs.map(s=>[s.kind,s.value])]));
+  if(flavorAnalysisCache?.key===key)return flavorAnalysisCache;
+  const models={},conflicts={},errors={};
+  for(const flavor of FLAVOR_ORDER) {
+    try {
+      const model=LR0.canonicalSync(flavor==='lr0'?parsed:LR0.parseGrammar(source,flavor));
+      models[flavor]=model;conflicts[flavor]=model.states.some(state=>LR0.conflict(model,state));
+    } catch(error) {errors[flavor]=error.message;}
+  }
+  return flavorAnalysisCache={key,models,conflicts,errors};
+}
 function updateFlavorButtons() {
-  for(const name of ['lr0','lr1','lalr1'])$('flavor-'+name).setAttribute('aria-pressed',String(name===parserFlavor));
+  let analysis=null,invalid=false;
+  const source=$('grammar').value;
+  if(source.trim())try{analysis=getFlavorAnalysis(source);}catch{invalid=true;}
+  const minimum=analysis&&FLAVOR_ORDER.find(name=>analysis.conflicts[name]===false);
+  for(const name of FLAVOR_ORDER) {
+    const button=$('flavor-'+name),label=LR0.flavorText(name);
+    button.setAttribute('aria-pressed',String(name===parserFlavor));
+    button.className=analysis?.conflicts[name]?'grammar-conflict':'';
+    button.dataset.tooltip=invalid?'Grammar has errors; classification unavailable':!analysis?'':
+      analysis.errors[name]?'Classification unavailable':analysis.conflicts[name]?`Grammar is not ${label}`:
+      name===minimum?`Grammar is ${label}`:`Grammar is ${LR0.flavorText(minimum)}, thus also ${label}`;
+  }
   $('automaton-heading').textContent=LR0.flavorText(parserFlavor)+'-AUTOMATON';
   document.title='lr-gen · '+LR0.flavorText(parserFlavor)+' automaton generation';
   $('parse-table').setAttribute('aria-label',LR0.flavorText(parserFlavor)+' parse table');
@@ -136,13 +180,13 @@ function readGrammar() {
     const parsed = LR0.parseGrammar(source,parserFlavor);
     grammar = parsed; appliedSource = source; history = []; cursor = 0; prefix = ''; choice = 0;
     $('notice').textContent = ''; $('url').value = '';
-    setGrammarError(false);
+    setGrammarError(false);updateFlavorButtons();
     $('accept-rule').textContent = `${grammar.rules[0].label}. ${grammar.rules[0].lhs} ::= ${grammar.rules[0].rhs.map(LR0.symbolText).join(' ')}`;
     if (cy) cy.elements().remove();
     startPlanning(source,parsed);
     return true;
   } catch (error) {
-    $('notice').textContent = error.message; setGrammarError(true); return false;
+    $('notice').textContent = error.message; setGrammarError(true); updateFlavorButtons(); return false;
   }
 }
 function chooseDefault() {
@@ -193,44 +237,149 @@ function renderSteps(focus = false) {
     else if (top+row.offsetHeight > list.scrollTop+list.clientHeight) list.scrollTop = top+row.offsetHeight-list.clientHeight;
   }
 }
-function renderTable() {
-  const table = $('parse-table'), head = make('thead'), top = make('tr');
-  for (const name of ['State','Reduce']) {
-    const th = make('th','',name); th.scope = 'col';
-    if (name === 'Reduce') th.dataset.tooltip = 'Parser reduces with given rule';
-    top.append(th);
-  }
-  for (const symbol of [...grammar.terminals,...grammar.nonterminals]) {
-    const th = make('th','',LR0.symbolText(symbol)); th.scope = 'col';
-    th.dataset.tooltip = symbol.kind === 't' ? `Parser shifts token ${LR0.symbolText(symbol)} and enters given state` : `Parser completed ${LR0.symbolText(symbol)} and enters given state`;
-    top.append(th);
-  }
-  head.append(top); const body = make('tbody'); let conflicts = 0;
-  for (const state of full.states) {
-    const row = make('tr'), active = current.states[state.id];
-    const stateCell = make('td',state.born > cursor ? 'ghost' : '',String(state.id));
-    const cell = make('td');
-    let first = true;
-    for (const [r,born] of state.reductions) {
-      if (!first) cell.append(document.createTextNode(', ')); first = false;
-      const reduction = make('span',born > cursor ? 'ghost' : '',LR0.reductionText(full,state,r));
-      if (r === 0) {
-        reduction.dataset.tooltip = 'Parsing finished successfully';
+const tableColumnWidths=new Map(),tableRenderedWidths=new Map();
+let tableHeadingCells=new Map(),tableRowHeight=32;
+function tableColumns() {
+  return [{key:'@state',label:'State'},...[
+    ...grammar.terminals.filter(s=>s.value!=='$'),...grammar.terminals.filter(s=>s.value==='$'),...grammar.nonterminals
+  ].map(symbol=>({key:symbol.key,label:LR0.symbolText(symbol),symbol}))];
+}
+function ensureColumnWidths(columns) {
+  if(columns.every(c=>tableColumnWidths.has(c.key)))return;
+  const base=getFlavorAnalysis(appliedSource).models.lr0;
+  const widths=columns.map(column=>{
+    let width=Math.max(64,column.label.length*8+38);
+    for(const state of base?.states||[]) {
+      const entries=[];
+      if(!column.symbol)entries.push(String(state.id));
+      else {
+        const transition=state.transitions.get(column.key);if(transition)entries.push(String(transition.to));
+        if(column.symbol.kind==='t')for(const r of state.reductions.keys())entries.push(base.grammar.rules[r].label);
       }
-      cell.append(reduction);
+      width=Math.max(width,18+entries.reduce((n,text)=>n+text.length*8+10,0)+Math.max(0,entries.length-1)*8);
     }
-    const problem = active && LR0.conflict(current,active);
-    if (problem) { conflicts++; stateCell.classList.add('state-conflict'); stateCell.dataset.tooltip = problem; cell.className = 'conflict'; cell.dataset.tooltip = problem; }
-    row.append(stateCell,cell);
-    for (const symbol of [...grammar.terminals,...grammar.nonterminals]) {
-      const transition = state.transitions.get(symbol.key);
-      row.append(make('td',transition && transition.born > cursor ? 'ghost' : '',transition ? String(transition.to) : ''));
+    return Math.min(2000,width);
+  });
+  const extra=tableColumnWidths.size?0:Math.max(0,($('table-scroll').clientWidth||0)-widths.reduce((a,b)=>a+b,0))/columns.length;
+  columns.forEach((c,i)=>{if(!tableColumnWidths.has(c.key))tableColumnWidths.set(c.key,widths[i]+extra);});
+}
+function columnResizeBounds(key) {
+  const keys=[...tableHeadingCells.keys()],index=keys.indexOf(key);
+  const neighbor=keys[index+1]||keys[index-1];
+  const total=(tableRenderedWidths.get(key)||0)+(tableRenderedWidths.get(neighbor)||0);
+  const min=Math.min(48,total/2);
+  return {neighbor,min,max:total-min,total};
+}
+function applyColumnWidths() {
+  const total=[...tableHeadingCells.keys()].reduce((sum,key)=>sum+tableColumnWidths.get(key),0);
+  if(!total)return;
+  const available=$('table-scroll').clientWidth||total;
+  for(const [key,{cell}] of tableHeadingCells) {
+    const width=available*tableColumnWidths.get(key)/total;
+    tableRenderedWidths.set(key,width);cell.style.width=width+'px';
+  }
+  for(const [key,{handle}] of tableHeadingCells)if(handle) {
+    const width=tableRenderedWidths.get(key),bounds=columnResizeBounds(key);
+    handle.setAttribute('aria-valuemin',String(Math.round(bounds.min)));handle.setAttribute('aria-valuemax',String(Math.round(bounds.max)));
+    handle.setAttribute('aria-valuenow',String(Math.round(width)));handle.setAttribute('aria-valuetext',Math.round(width)+' pixels');
+  }
+  $('parse-table').style.width=available+'px';
+}
+function resizeTableColumn(key,width) {
+  const bounds=columnResizeBounds(key);if(!bounds.neighbor)return;
+  // Move the divider between two neighboring columns, preserving the total.
+  for(const column of tableHeadingCells.keys())tableColumnWidths.set(column,tableRenderedWidths.get(column));
+  const value=Math.max(bounds.min,Math.min(bounds.max,width));
+  tableColumnWidths.set(key,value);tableColumnWidths.set(bounds.neighbor,bounds.total-value);
+  applyColumnWidths();
+}
+function addColumnResizer(cell,column,last=false) {
+  if(last){tableHeadingCells.set(column.key,{cell,handle:null});return;}
+  const handle=make('span','column-resizer');
+  handle.tabIndex=0;handle.setAttribute('role','separator');handle.setAttribute('aria-orientation','vertical');
+  handle.setAttribute('aria-label','Resize '+column.label+' column');handle.setAttribute('aria-valuemin','48');handle.setAttribute('aria-valuemax','2000');
+  handle.dataset.tooltip='Drag to resize column, or use Left and Right arrow keys.';
+  let drag=null;
+  handle.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;event.preventDefault();event.stopPropagation();
+    drag={x:event.clientX,width:tableRenderedWidths.get(column.key)};
+    handle.focus({preventScroll:true});handle.setPointerCapture(event.pointerId);$('table-scroll').classList.add('column-resizing');
+  });
+  handle.addEventListener('pointermove',event=>{if(drag)resizeTableColumn(column.key,drag.width+event.clientX-drag.x);});
+  const finish=()=>{drag=null;$('table-scroll').classList.remove('column-resizing');};
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])handle.addEventListener(name,finish);
+  handle.addEventListener('keydown',event=>{
+    event.stopPropagation();
+    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+    event.preventDefault();resizeTableColumn(column.key,tableRenderedWidths.get(column.key)+(event.key==='ArrowLeft'?-1:1)*(event.shiftKey?32:8));
+  });
+  cell.append(handle);tableHeadingCells.set(column.key,{cell,handle});
+}
+function renderTable() {
+  const table=$('parse-table'),head=make('thead'),top=make('tr'),body=make('tbody');
+  const columns=tableColumns();ensureColumnWidths(columns);tableHeadingCells=new Map();
+  for(const [index,column] of columns.entries()) {
+    const th=make('th','',column.label);th.scope='col';
+    if(column.symbol)th.dataset.tooltip=column.symbol.kind==='t'?`Parser shifts token ${column.label} and enters given state`:`Parser completed ${column.label} and enters given state`;
+    addColumnResizer(th,column,index===columns.length-1);top.append(th);
+  }
+  head.append(top);
+  for(const state of full.states) {
+    const row=make('tr'),active=current.states[state.id],problem=active&&LR0.conflict(current,active);
+    const stateCell=make('td',(state.born>cursor?'ghost':'')+(problem?' state-conflict':''),String(state.id));
+    if(problem)stateCell.dataset.tooltip=problem;
+    row.append(stateCell);
+    for(const {symbol,key} of columns.slice(1)) {
+      const cell=make('td',symbol.kind==='t'?'shift-cell':''),entries=[];
+      const transition=state.transitions.get(key);
+      if(transition)entries.push({text:String(transition.to),born:transition.born,shift:symbol.kind==='t'});
+      if(symbol.kind==='t')for(const [r,born] of state.reductions) {
+        const allowed=LR0.reductionLookaheads(full,state,r);
+        // The displayed $ column serves both the explicit end-marker shift
+        // and the final EOF lookahead of the augmented accept production.
+        const keys=[key,...(symbol.value==='$'?[LR0.EOF]:[])];
+        const matching=allowed?keys.filter(k=>allowed.includes(k)):keys;
+        if(!matching.length)continue;
+        const item=state.items.find(i=>i.r===r&&i.d===grammar.rules[r].rhs.length);
+        const visibleBorn=allowed?Math.min(...matching.map(k=>Math.max(born,item?.lookaheadBorn?.[k]||0))):born;
+        entries.push({text:grammar.rules[r].label,born:visibleBorn,reduce:true,accept:r===0});
+      }
+      const confirmed=entries.filter(entry=>entry.born<=cursor),reductions=confirmed.filter(entry=>entry.reduce).length;
+      if(confirmed.length>1) {
+        cell.classList.add('cell-conflict');
+        cell.dataset.tooltip=[reductions>1?'Reduce/reduce conflict':'',reductions&&confirmed.some(e=>e.shift)?'Shift/reduce conflict':''].filter(Boolean).join('; ');
+      }
+      entries.forEach((entry,index)=>{
+        if(index)cell.append(document.createTextNode(' '));
+        const span=make('span','table-entry'+(entry.born>cursor?' ghost':''),entry.text);
+        if(entry.reduce)span.dataset.tooltip=entry.accept?'Parsing finished successfully':`Parser reduces with rule ${entry.text}`;
+        cell.append(span);
+      });
+      row.append(cell);
     }
     body.append(row);
   }
-  table.replaceChildren(head,body);
-  $('conflict-count').textContent = conflicts ? `${conflicts} conflicting state${conflicts === 1 ? '' : 's'}` : '';
+  table.replaceChildren(head,body);applyColumnWidths();
 }
+const rowHeightDivider=$('row-height-divider');
+function setTableRowHeight(height) {
+  tableRowHeight=Math.max(24,Math.min(96,Math.round(height)));
+  $('table-frame').style.setProperty('--table-row-height',tableRowHeight+'px');
+  rowHeightDivider.setAttribute('aria-valuenow',String(tableRowHeight));rowHeightDivider.setAttribute('aria-valuetext',tableRowHeight+' pixels');
+}
+let rowHeightDrag=null;
+rowHeightDivider.addEventListener('pointerdown',event=>{
+  if(event.button!==0)return;event.preventDefault();rowHeightDrag={y:event.clientY,height:tableRowHeight};
+  rowHeightDivider.focus({preventScroll:true});rowHeightDivider.setPointerCapture(event.pointerId);$('table-frame').classList.add('row-resizing');
+});
+rowHeightDivider.addEventListener('pointermove',event=>{if(rowHeightDrag)setTableRowHeight(rowHeightDrag.height+event.clientY-rowHeightDrag.y);});
+for(const name of ['pointerup','pointercancel','lostpointercapture'])rowHeightDivider.addEventListener(name,()=>{rowHeightDrag=null;$('table-frame').classList.remove('row-resizing');});
+rowHeightDivider.addEventListener('keydown',event=>{
+  if(!['ArrowUp','ArrowDown'].includes(event.key))return;event.preventDefault();
+  setTableRowHeight(tableRowHeight+(event.key==='ArrowUp'?-1:1)*(event.shiftKey?8:2));
+});
+if(typeof ResizeObserver==='function')new ResizeObserver(applyColumnWidths).observe($('table-scroll'));
+window.addEventListener('resize',applyColumnWidths);
 
 function initGraph() {
   if (typeof cytoscape !== 'function') { $('graph').textContent = 'Graph library missing. Keep vendor/cytoscape.min.js beside this page.'; return; }
@@ -386,6 +535,7 @@ $('grammar').addEventListener('input',() => {
   } catch {
     setGrammarError(true);
   }
+  updateFlavorButtons();
 });
 $('fit').addEventListener('click',fitPlan);
 $('tooltips').addEventListener('click',() => { tooltips = !tooltips; hideTooltip(); updateTooltipButton(); $('url').value = ''; });
@@ -401,16 +551,16 @@ $('clear').addEventListener('click',() => {
   grammar = null; appliedSource = null; history = []; cursor = 0; prefix = ''; current = full = null;
   cancelPlanning(); layoutPlan = null; manualPositions.clear(); $('layout-status').textContent = ''; $('graph').setAttribute('aria-busy','false'); $('fit').disabled = true;
   cy?.elements().remove(); hideTooltip(); $('parse-table').replaceChildren(); $('accept-rule').textContent = ''; $('grammar').value = ''; $('url').value = ''; $('notice').textContent = '';
-  $('step-list').replaceChildren(); $('conflict-count').textContent = ''; setGrammarError(false);
+  $('step-list').replaceChildren();setGrammarError(false);updateFlavorButtons();
   // Keep a focus target so returning from a new grammar initializes the next game.
   input.value = ''; input.readOnly = true; $('step-list').append(input); $('grammar').focus();
 });
-for(const name of ['lr0','lr1','lalr1'])$('flavor-'+name).addEventListener('click',()=>{
+for(const name of FLAVOR_ORDER)$('flavor-'+name).addEventListener('click',()=>{
   if(name===parserFlavor)return;
   parserFlavor=name;updateFlavorButtons();
   grammar=null;appliedSource=null;history=[];cursor=0;prefix='';choice=0;current=full=null;
   cancelPlanning();layoutPlan=null;manualPositions.clear();cy?.elements().remove();
-  $('parse-table').replaceChildren();$('conflict-count').textContent='';$('url').value='';
+  $('parse-table').replaceChildren();$('url').value='';
   $('layout-status').textContent='';$('graph').setAttribute('aria-busy','false');$('fit').disabled=true;
   if(readGrammar())render(true);else render();
 });
