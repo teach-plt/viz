@@ -133,3 +133,35 @@ for(const app of ['shift-red','shift-red2']) {
     button.listeners.click();assert.equal(button.style.left,'98px');assert.equal(page.run('zenMode'),true);
   });
 }
+
+for(const app of ['shift-red','shift-red2'])test(app+' SPACE prefers the first reduction and otherwise shifts, including pasted spaces',()=>{
+  const page=load('',app);
+  assert.equal(page.edit('user-input',' '),'.');
+  assert.equal(page.edit('user-input','. '),'.x');
+  assert.equal(page.edit('user-input','.x '),'.xa');
+  assert.equal(page.edit('user-input','.xa '),'.xaf');
+  assert.equal(page.edit('user-input','.xaf '),'.xaf.');
+  assert.equal(page.edit('user-input','     '),'.xaf.');
+  assert.equal(page.run('document.activeElement'),page.field('user-input'));
+  const empty=load('?grammar='+encodeURIComponent('done. S ::= "x";')+'&input=x',app);
+  assert.equal(empty.edit('user-input','   '),'.done.');
+  assert.equal(empty.field('user-input').attributes['aria-invalid'],'true');
+});
+test('shift-red has three independent splitters with bounded widths and responsive proportions',()=>{
+  const page=load('','shift-red');
+  for(const id of ['panels','game','rule-panel','history-panel'])page.field(id).style.setProperty=function(k,v){this[k]=v};
+  page.field('panels').getBoundingClientRect=()=>({left:0,width:1000});
+  page.field('rule-panel').getBoundingClientRect=()=>({left:0,width:400});
+  page.field('history-panel').getBoundingClientRect=()=>({left:400,width:600});
+  page.field('rules').clientWidth=400;page.field('states').clientWidth=600;
+  page.run(`globalThis.getComputedStyle=el=>({getPropertyValue:name=>el.style[name]||({'--grammar-width':'34%','--label-width':'74px','--action-width':'86px'}[name])});measurePanels()`);
+  const drag=(id,x)=>{const handle=page.field(id);handle.listeners.pointerdown({button:0,pointerId:1,preventDefault(){}});handle.listeners.pointermove({clientX:x});handle.listeners.pointerup()};
+  drag('panel-divider',400);assert.equal(page.field('panels').style['--grammar-width'],'40%');
+  drag('label-divider',100);assert.equal(page.field('rule-panel').style['--label-width'],'100px');
+  drag('action-divider',800);assert.ok(Math.abs(parseFloat(page.field('history-panel').style['--action-width'])-200)<1e-8);
+  page.field('rules').clientWidth=600;page.field('states').clientWidth=900;page.run('measurePanels()');
+  assert.equal(page.field('rule-panel').style['--label-width'],'150px');
+  assert.ok(Math.abs(parseFloat(page.field('history-panel').style['--action-width'])-300)<1e-8);
+  page.field('label-divider').listeners.keydown({key:'Home',preventDefault(){}});assert.equal(page.field('rule-panel').style['--label-width'],'40px');
+  page.field('action-divider').listeners.keydown({key:'End',preventDefault(){}});assert.ok(Math.abs(parseFloat(page.field('history-panel').style['--action-width'])-54)<1e-8);
+});

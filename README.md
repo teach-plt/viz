@@ -5,6 +5,10 @@
 [shift-red2](shift-red2.html): A compact variant with the LBNF editor directly
 beside the parsing history. Edit parser input in the first Stack · Input row.
 
+In both shift-red apps, SPACE chooses the first available reduction, or shifts
+when no reduction is available. In `shift-red`, all three column separators
+are continuous and draggable; focused separators also support the arrow keys.
+
 [table-parse](table-parse.html): Run shift-reduce parsing with a computed LR parse table.
 
 [lr-gen](lr-gen.html): Build an LR automaton and its parse table interactively.
