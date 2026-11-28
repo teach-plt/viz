@@ -276,14 +276,20 @@ function applyColumnWidths() {
   const available=$('table-scroll').clientWidth||total;
   for(const [key,{cell}] of tableHeadingCells) {
     const width=available*tableColumnWidths.get(key)/total;
-    tableRenderedWidths.set(key,width);cell.style.width=width+'px';
+    tableRenderedWidths.set(key,width);
+    // Let CSS fit the current scrollport, including fractional pixel widths.
+    // Sizing in integer clientWidth pixels can briefly create a horizontal
+    // scrollbar, which creates a vertical scrollbar, changes clientWidth,
+    // and makes ResizeObserver alternate endlessly between the two widths.
+    const percent=100*tableColumnWidths.get(key)/total+'%';
+    if(cell.style.width!==percent)cell.style.width=percent;
   }
   for(const [key,{handle}] of tableHeadingCells)if(handle) {
     const width=tableRenderedWidths.get(key),bounds=columnResizeBounds(key);
     handle.setAttribute('aria-valuemin',String(Math.round(bounds.min)));handle.setAttribute('aria-valuemax',String(Math.round(bounds.max)));
     handle.setAttribute('aria-valuenow',String(Math.round(width)));handle.setAttribute('aria-valuetext',Math.round(width)+' pixels');
   }
-  $('parse-table').style.width=available+'px';
+  $('parse-table').style.width='100%';
 }
 function resizeTableColumn(key,width) {
   const bounds=columnResizeBounds(key);if(!bounds.neighbor)return;

@@ -399,3 +399,81 @@ test('heading-bottom handle changes all table row heights, clamps, and preserves
   page.run('setTableRowHeight(999)');assert.equal(handle.attributes['aria-valuenow'],'96');
   page.get('flavor-lr1').listeners.click();assert.equal(page.run('tableRowHeight'),96);
 });
+
+test('saved LR(1) construction reuses state 5 with a connected final Integer arrow at every viewport width',async()=>{
+  const steps=['0 expand E','0 expand T','0 expand E','0 expand T','0 goto E','1 shift $','2 reduce accept','1 shift +','3 expand T','3 goto T','4 reduce EP','3 shift Integer','5 reduce TI','0 goto T','6 reduce ET','0 shift Integer'];
+  const grammar=L.parseGrammar(L.DEFAULT_GRAMMAR,'lr1'),canonical=L.canonicalSync(grammar);
+  const before=L.replay(grammar,steps.slice(0,-1)),after=L.replay(grammar,steps);
+  const symbol=grammar.terminals.find(t=>t.value==='Integer');
+  assert.equal(before.states[0].transitions.has(symbol.key),false);
+  assert.equal(after.states[0].transitions.get(symbol.key).to,5);
+  assert.equal(before.states.length,after.states.length);
+  function onBorder(point,node) {
+    const dx=Math.abs(point.x-node.x),dy=Math.abs(point.y-node.y);
+    return dx<=node.width/2+.1&&dy<=node.height/2+.1&&
+      (Math.abs(dx-node.width/2)<.1||Math.abs(dy-node.height/2)<.1);
+  }
+  for(const width of [320,500,620,650,700,950,1200]) {
+    const plan=await Layout.plan(L,canonical,ELK,{width,height:440});
+    for(const route of plan.edges.values()) {
+      assert.ok(onBorder(route.points[0],plan.nodes.get(route.from)),width+': source');
+      assert.ok(onBorder(route.points.at(-1),plan.nodes.get(route.to)),width+': target');
+      for(let i=1;i<route.points.length;i++) {
+        const a=route.points[i-1],b=route.points[i];
+        assert.ok(Math.abs(a.x-b.x)<.1||Math.abs(a.y-b.y)<.1,width+': orthogonal');
+      }
+    }
+    const key=Layout.edgeKey(after.states[0].key,symbol.key,after.states[5].key);
+    const route=plan.edges.get(key);assert.ok(route);
+    assert.ok(route.points.every(p=>p.x>=0&&p.y>=0&&p.x<=plan.bounds.width&&p.y<=plan.bounds.height));
+  }
+  // Adding the final transition must preserve every existing node position.
+  const graph=require('../vendor/cytoscape.min.js')({headless:true,elements:[],layout:{name:'preset',fit:false}});
+  const layoutPlan=await Layout.plan(L,canonical,ELK,{width:650,height:440});
+  const context=vm.createContext({graph,grammar,LR0:L,LRLayout:Layout,layoutPlan,manualPositions:new Map()});
+  const renderGraph=script.slice(script.indexOf('function renderGraph() {'),script.indexOf('\nfunction render(focus'));
+  vm.runInContext(`let cy=graph,history=[],cursor=0,current,full;const $=()=>({setAttribute(){}});${renderGraph}
+    function update(steps){history=steps;cursor=steps.length;current=full=LR0.replay(grammar,steps);renderGraph();}`,context);
+  vm.runInContext('update('+JSON.stringify(steps.slice(0,-1))+')',context);
+  const positions=graph.nodes().map(n=>({...n.position()}));
+  vm.runInContext('update('+JSON.stringify(steps)+')',context);
+  assert.deepEqual(graph.nodes().map(n=>({...n.position()})),positions);
+  const edge=graph.edges().filter(e=>e.data('source')==='s0'&&e.data('target')==='s5');
+  assert.equal(edge.length,1);assert.ok(layoutPlan.edges.has(edge.data('routeKey')));
+  graph.destroy();
+});
+test('invalid compact layout candidates are rejected in favor of connected routes',async()=>{
+  class BrokenWrappedELK {
+    constructor(){this.engine=new ELK();}
+    async layout(input) {
+      const graph=await this.engine.layout(input);
+      if(input.layoutOptions['elk.layered.wrapping.strategy']==='MULTI_EDGE')graph.edges[0].sections[0].endPoint={x:0,y:-1000};
+      return graph;
+    }
+  }
+  const model=L.canonicalSync(L.parseGrammar(L.DEFAULT_GRAMMAR,'lr1'));
+  const plan=await Layout.plan(L,model,BrokenWrappedELK,{width:650,height:440});
+  assert.equal(plan.config.wrap,'OFF');
+  class BrokenELK extends BrokenWrappedELK {
+    async layout(input){const graph=await super.layout(input);graph.edges[0].sections[0].endPoint={x:0,y:-1000};return graph;}
+  }
+  await assert.rejects(Layout.plan(L,model,BrokenELK,{width:650,height:440}),/disconnected edge route/);
+});
+
+test('scrollbar width changes never feed back into the table CSS width',()=>{
+  const page=loadPage(),headers=page.get('parse-table').children[0].children[0].children;
+  const proportions=headers.map(cell=>cell.style.width);
+  assert.ok(proportions.every(width=>width.endsWith('%')));
+  assert.ok(Math.abs(proportions.reduce((sum,width)=>sum+parseFloat(width),0)-100)<1e-8);
+  // At the height threshold, a transient horizontal scrollbar can cause the
+  // vertical scrollbar to appear. Neither state may change the CSS geometry.
+  for(const width of [799,784,799,784,800,785,800]) {
+    page.get('table-scroll').clientWidth=width;page.run('applyColumnWidths()');
+    assert.equal(page.get('parse-table').style.width,'100%');
+    assert.deepEqual(headers.map(cell=>cell.style.width),proportions);
+    const measured=Array.from(page.run('[...tableRenderedWidths.values()]'));
+    assert.ok(Math.abs(measured.reduce((a,b)=>a+b,0)-width)<1e-8);
+  }
+  page.get('flavor-lr1').listeners.click();
+  assert.deepEqual(page.get('parse-table').children[0].children[0].children.map(cell=>cell.style.width),proportions);
+});

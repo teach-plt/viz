@@ -66,6 +66,29 @@ const LRLayout = (() => {
       route.points = points.filter((p,i) => !i || p.x !== points[i-1].x || p.y !== points[i-1].y);
     });
   }
+  function validateRoutes(nodes,edges) {
+    const epsilon = .1;
+    function onBorder(point,node) {
+      if (!node || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return false;
+      const x = Math.abs(point.x-node.x), y = Math.abs(point.y-node.y);
+      return x <= node.width/2+epsilon && y <= node.height/2+epsilon &&
+        (Math.abs(x-node.width/2) <= epsilon || Math.abs(y-node.height/2) <= epsilon);
+    }
+    for (const route of edges.values()) {
+      // ELK's MULTI_EDGE wrapping can return an endpoint in the old layer's
+      // coordinate system. Such a route can leave the graph, never reaching
+      // its destination. Reject that candidate before comparing compactness.
+      if (!onBorder(route.points[0],nodes.get(route.from)) ||
+          !onBorder(route.points.at(-1),nodes.get(route.to)))
+        throw new Error('The layout engine returned a disconnected edge route.');
+      for (let i=1;i<route.points.length;i++) {
+        const a = route.points[i-1], b = route.points[i];
+        if (!Number.isFinite(b.x) || !Number.isFinite(b.y) ||
+            (Math.abs(a.x-b.x) > epsilon && Math.abs(a.y-b.y) > epsilon))
+          throw new Error('The layout engine returned a non-orthogonal edge route.');
+      }
+    }
+  }
   function decode(core,model,graph,config) {
     const nodes = new Map(graph.children.map(node => {
       const state = model.states[Number(node.id.slice(1))];
@@ -86,6 +109,7 @@ const LRLayout = (() => {
         labelWidth:label.width,labelHeight:label.height
       });
     }
+    validateRoutes(nodes,edges);
     // The unique initial state has no incoming edges. Anchor it in the first
     // layer's upper-left corner, rather than vertically centring it on children.
     const rootKey = model.states[0].key, oldRoot = nodes.get(rootKey);
@@ -117,6 +141,7 @@ const LRLayout = (() => {
       }
       routeRootFanout(nodes,edges,rootKey,config.direction);
     }
+    validateRoutes(nodes,edges);
     return {nodes,edges,bounds:{x:0,y:0,width:graph.width,height:graph.height},config};
   }
   function fittedScale(bounds,width,height) {
