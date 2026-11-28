@@ -3,19 +3,22 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'../shift-red2.html'),'utf8');
 const script=html.match(/<script>\n([\s\S]*?)<\/script>/)[1];
-function load(search='') {
+function load(search='',app='shift-red2') {
+  const appScript=app==='shift-red2'?script:fs.readFileSync(path.join(__dirname,'../'+app+'.html'),'utf8').match(/<script>\n([\s\S]*?)<\/script>/)[1];
   const elements=new Map();let document;
   class Element {
-    constructor(){this.children=[];this.style={};this.attributes={};this.listeners={};this.className='';this.value='';this.scrollTop=0;this.scrollLeft=0;this.offsetTop=0;this.offsetHeight=38;this.clientHeight=344;this.selectionStart=this.selectionEnd=0;this.text='';}
+    constructor(){this.children=[];this.style={};this.attributes={};this.listeners={};this.className='';this.value='';this.scrollTop=0;this.scrollLeft=0;this.offsetTop=0;this.offsetHeight=38;this.clientHeight=344;this.selectionStart=this.selectionEnd=0;this.text='';const classes=new Set();this.classList={add:n=>classes.add(n),remove:n=>classes.delete(n),contains:n=>classes.has(n),toggle:(n,on)=>on?classes.add(n):classes.delete(n)};}
+    getBoundingClientRect(){return {left:900,top:650,width:44,height:36}}setPointerCapture(){}
     set textContent(value){this.text=value;this.children=[]}get textContent(){return this.text+this.children.map(c=>c.textContent).join('')}
     append(...items){for(const item of items){if(item.fragment)this.append(...item.children);else this.children.push(item)}}
     replaceChildren(...items){this.children=[];this.text='';this.append(...items)}
     setAttribute(k,v){this.attributes[k]=v}addEventListener(k,v){this.listeners[k]=v}
     focus(){document.activeElement=this}select(){this.selected=true}setSelectionRange(start,end){this.selectionStart=start;this.selectionEnd=end}
   }
-  document={activeElement:null,getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(){return new Element()},createTextNode(text){return Object.assign(new Element(),{textContent:text})},createDocumentFragment(){return Object.assign(new Element(),{fragment:true})}};
-  const context=vm.createContext({document,URL,URLSearchParams,location:{search,href:'file:///test/shift-red2.html'+search}});
-  vm.runInContext(script,context);
+  document={body:new Element(),listeners:{},addEventListener(k,v){this.listeners[k]=v},activeElement:null,getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(){return new Element()},createTextNode(text){return Object.assign(new Element(),{textContent:text})},createDocumentFragment(){return Object.assign(new Element(),{fragment:true})}};
+  const window={innerWidth:1000,innerHeight:700,listeners:{},addEventListener(k,v){this.listeners[k]=v}};
+  const context=vm.createContext({window,document,URL,URLSearchParams,location:{search,href:'file:///test/'+app+'.html'+search}});
+  vm.runInContext(appScript,context);
   return {field:id=>document.getElementById(id),run:code=>vm.runInContext(code,context),edit(id,text){const field=elements.get(id);field.focus();field.value=text;field.selectionStart=field.selectionEnd=text.length;field.listeners.input();return field.value},available(){return elements.get('grammar-highlight').children.filter(c=>c.className==='grammar-rule available').map(c=>c.children[0].textContent)}};
 }
 test('compact page defaults, action focus, available LBNF labels, and space shortcut',()=>{
@@ -101,3 +104,32 @@ test('action splitter supports dragging, keyboard input, and responsive proporti
   states.clientWidth=900;page.run('refreshActionSplit()');assert.ok(Math.abs(width()-54)<1e-9);
   assert.equal(page.run('game.current'),'.xa');assert.equal(page.run('game.played'),'.xa');
 });
+
+for(const app of ['shift-red','shift-red2']) {
+  test(app+' Zen toggling preserves actions and undone history and restores action focus',()=>{
+    const page=load('',app);page.edit('user-input','.xa..');page.edit('user-input','.xa');
+    const button=page.field('zen-toggle');button.listeners.click();
+    assert.equal(page.run('zenMode'),true);assert.equal(page.run('document.body.classList.contains("zen-mode")'),true);
+    assert.equal(button.attributes['aria-label'],'Exit Zen mode');assert.equal(page.run('document.activeElement'),page.field('user-input'));
+    assert.equal(page.run('game.current'),'.xa');assert.equal(page.run('game.played'),'.xa..');
+    page.run('document.listeners.keydown({key:"Escape",preventDefault(){}})');
+    assert.equal(page.run('zenMode'),false);assert.equal(page.run('game.played'),'.xa..');
+    page.run('document.listeners.keydown({altKey:true,code:"KeyZ",preventDefault(){}})');
+    page.run('document.listeners.keydown({altKey:true,code:"KeyZ",repeat:true,preventDefault(){}})');
+    assert.equal(page.run('zenMode'),true);
+    assert.equal(page.edit('user-input','.xaf'),'.xaf');assert.equal(page.field('user-input').attributes['aria-invalid'],'false');
+    page.field('save').listeners.click();const url=new URL(page.field('url').value);
+    assert.equal(url.searchParams.get('zen'),'1');const restored=load(url.search,app);
+    assert.equal(restored.run('zenMode'),true);assert.equal(restored.run('game.current'),'.xaf');
+  });
+  test(app+' Zen pill drags without toggling, clamps on resize and returns to its normal anchor',()=>{
+    const page=load('?zen=1',app),button=page.field('zen-toggle');
+    button.listeners.pointerdown({button:0,clientX:920,clientY:660,pointerId:1,preventDefault(){}});
+    button.listeners.pointermove({clientX:200,clientY:120});button.listeners.pointerup();button.listeners.click({detail:1});
+    assert.equal(page.run('zenMode'),true);assert.equal(button.style.left,'180px');assert.equal(button.style.top,'110px');
+    page.run('window.innerWidth=150;window.innerHeight=100;window.listeners.resize()');
+    assert.equal(button.style.left,'98px');assert.equal(button.style.top,'56px');
+    button.listeners.click({detail:0});assert.equal(page.run('zenMode'),false);assert.equal(button.style.left,'');
+    button.listeners.click();assert.equal(button.style.left,'98px');assert.equal(page.run('zenMode'),true);
+  });
+}

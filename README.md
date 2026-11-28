@@ -33,9 +33,9 @@ Changing flavor restarts `lr-gen`. In `table-parse`, parsing restarts only when
 the action table changes. `table-parse` keeps its unaugmented entrypoint and
 uses EOF only as lookahead, without adding a shiftable EOF token.
 
-`table-parse` also has a Zen-mode prototype: use the floating expand/collapse
+`shift-red`, `shift-red2`, and `table-parse` have a Zen mode: use the floating expand/collapse
 icon or **Alt+Z** to toggle it; **Escape** exits. Outside Zen mode, the icon sits
-in the main area’s lower-right corner. In Zen mode, drag it to move it out of the way. Zen mode shows the main area, retaining its headings and resize handles.
+in the main area’s lower-right corner. In Zen mode, drag it to move it out of the way. Zen mode hides the main column headings and surrounding controls. The shift-red apps retain the action input without its caption or counter. In `table-parse`, the parse-table headings remain visible; only the upper row-height handle is hidden. Column resizing remains available in `shift-red2` and `table-parse`.
 The parse position and sizing choices survive switching modes. URLs accept
 `zen=1` to open in Zen mode.
 

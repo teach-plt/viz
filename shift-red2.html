@@ -13,6 +13,12 @@
 .history-panel{display:flex;position:relative;min-width:0;min-height:0;--scrollbar-width:0px}.history-panel::after{content:"";position:absolute;top:0;bottom:0;right:calc(var(--action-width) + var(--scrollbar-width) - 1px);width:1px;background:var(--line);pointer-events:none;z-index:4}.panel-divider{position:absolute;z-index:5;top:0;bottom:0;left:calc(var(--grammar-width) - 5px);width:9px;cursor:col-resize;touch-action:none;outline:none}.panel-divider:hover::after,.panel-divider:focus-visible::after,.panels.resizing .panel-divider::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px;background:var(--red)}.panels.resizing,.panels.resizing *,.history-panel.resizing,.history-panel.resizing *{cursor:col-resize!important;user-select:none}
 
 .action-divider{position:absolute;z-index:5;top:0;bottom:0;right:calc(var(--action-width) + var(--scrollbar-width) - 5px);width:9px;cursor:col-resize;touch-action:none;outline:none}.action-divider:hover::after,.action-divider:focus-visible::after,.history-panel.resizing .action-divider::after{content:"";position:absolute;top:0;bottom:0;left:3px;width:3px;background:var(--red)}
+
+/* Zen mode keeps only the playing area and action entry. */
+.zen-trigger{position:absolute;right:16px;bottom:16px;z-index:30;display:flex;align-items:center;justify-content:center;width:44px;height:36px;min-height:36px;padding:8px;border-radius:999px;cursor:pointer;touch-action:none;user-select:none;letter-spacing:.5px;box-shadow:0 4px 16px #292b3240,0 1px 4px #292b3226;white-space:nowrap;transition:opacity .15s}
+.zen-trigger svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}.zen-trigger .zen-collapse{display:none}body.zen-mode .zen-expand{display:none}body.zen-mode .zen-collapse{display:block}.zen-trigger.dragging{cursor:grabbing;opacity:1}
+body.zen-mode{background:white}body.zen-mode main{display:flex;flex-direction:column;width:100%;max-width:none;height:100vh;height:100dvh;min-height:0;margin:0;padding:0}body.zen-mode header,body.zen-mode .setup,body.zen-mode .save-area,body.zen-mode .notice,body.zen-mode footer,body.zen-mode .panel-head,body.zen-mode .input-caption{display:none}body.zen-mode .game{display:flex;flex-direction:column;flex:1;min-height:0;border:0;border-radius:0;box-shadow:none}body.zen-mode .panels{flex:1;min-height:0}body.zen-mode .input-area{flex-shrink:0}body.zen-mode .zen-trigger{position:fixed;left:auto;right:16px;bottom:16px;cursor:grab;opacity:.65}body.zen-mode .zen-trigger:hover,body.zen-mode .zen-trigger:focus-visible{opacity:1}
+@media(prefers-reduced-motion:reduce){.zen-trigger{transition:none}}
 </style>
 </head>
 <body>
@@ -37,6 +43,7 @@
     <div class="panel-divider" id="panel-divider" role="separator" tabindex="0" aria-label="Resize grammar and parser columns" aria-orientation="vertical" aria-controls="grammar-panel history-panel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38" title="Drag to resize columns, or use Left and Right arrow keys."></div>
   </div>
   <div class="input-area"><div class="input-caption"><label for="user-input">ACTIONS</label><span class="status" id="status" role="status" aria-live="polite"></span></div><input id="user-input" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Actions" placeholder="Type . to shift, or space or a label to reduce"></div>
+<button id="zen-toggle" class="zen-trigger" type="button" aria-pressed="false" aria-controls="game" aria-keyshortcuts="Alt+Z" aria-label="Enter Zen mode" title="Enter Zen mode (Alt+Z). Escape exits."><svg class="zen-expand" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg><svg class="zen-collapse" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button>
 </section>
 <section class="save-area" aria-label="Save game"><button id="save" type="button">SAVE ↗</button><input id="url" aria-label="Saved game URL" readonly placeholder="Save a link to this exact position" spellcheck="false"></section>
 <footer><span>Design 2026 by Andreas Abel</span><span>BSD 3-clause license</span></footer>
@@ -348,9 +355,64 @@ $('save').addEventListener('click',() => {
   const url = new URL(location.href); url.search = ''; url.hash = '';
   url.searchParams.set('grammar',game.source); url.searchParams.set('input',game.input);
   url.searchParams.set('played',game.played); url.searchParams.set('user-input',game.current);
+  url.searchParams.set('zen',zenMode?'1':'0');
   $('url').value = url.href; $('url').focus(); $('url').select();
 });
 $('url').addEventListener('click',() => $('url').select());
+let zenMode=false;
+function setZenMode(enabled,focus=true) {
+  zenMode=!!enabled;document.body.classList.toggle('zen-mode',zenMode);
+  const button=$('zen-toggle');
+  if(zenMode&&zenPillPosition)placeZenPill(zenPillPosition.left,zenPillPosition.top);
+  else Object.assign(button.style,{left:'',top:'',right:'',bottom:''});
+  button.setAttribute('aria-pressed',String(zenMode));button.setAttribute('aria-label',zenMode?'Exit Zen mode':'Enter Zen mode');
+  button.title=zenMode?'Exit Zen mode (Escape or Alt+Z). Drag to move.':'Enter Zen mode (Alt+Z)';
+  $('url').value='';
+  if(focus){const field=$('user-input');field.focus({preventScroll:true});field.setSelectionRange(field.value.length,field.value.length);}
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(()=>{if(typeof measurePanels==='function')measurePanels();if(game)render();});
+}
+const zenButton=$('zen-toggle');
+let zenPillPosition=null,zenPillDrag=null,suppressZenPillClick=false;
+function placeZenPill(left,top) {
+  const rect=zenButton.getBoundingClientRect();
+  left=Math.max(8,Math.min(Math.max(8,window.innerWidth-rect.width-8),left));
+  top=Math.max(8,Math.min(Math.max(8,window.innerHeight-rect.height-8),top));
+  zenPillPosition={left,top};
+  Object.assign(zenButton.style,{left:left+'px',top:top+'px',right:'auto',bottom:'auto'});
+}
+zenButton.addEventListener('pointerdown',event=>{
+  if(!zenMode||event.button!==0)return;event.preventDefault();
+  const rect=zenButton.getBoundingClientRect();
+  zenPillDrag={x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false};
+  suppressZenPillClick=false;zenButton.setPointerCapture(event.pointerId);
+});
+zenButton.addEventListener('pointermove',event=>{
+  if(!zenPillDrag)return;
+  const dx=event.clientX-zenPillDrag.x,dy=event.clientY-zenPillDrag.y;
+  if(!zenPillDrag.moved&&Math.hypot(dx,dy)<5)return;
+  zenPillDrag.moved=true;zenButton.classList.add('dragging');
+  placeZenPill(zenPillDrag.left+dx,zenPillDrag.top+dy);
+});
+zenButton.addEventListener('pointerup',()=>{
+  if(!zenPillDrag)return;
+  suppressZenPillClick=zenPillDrag.moved;zenPillDrag=null;zenButton.classList.remove('dragging');
+});
+for(const name of ['pointercancel','lostpointercapture'])zenButton.addEventListener(name,()=>{
+  if(!zenPillDrag)return;
+  zenPillDrag=null;suppressZenPillClick=false;zenButton.classList.remove('dragging');
+});
+zenButton.addEventListener('click',(event={})=>{
+  const dragged=suppressZenPillClick;suppressZenPillClick=false;
+  if(dragged&&event.detail!==0)return;
+  setZenMode(!zenMode);
+});
+window.addEventListener('resize',()=>{if(zenMode&&zenPillPosition)placeZenPill(zenPillPosition.left,zenPillPosition.top);});
+document.addEventListener('keydown',event=>{
+  if(event.isComposing)return;
+  const toggle=event.altKey&&!event.ctrlKey&&!event.metaKey&&(event.code==='KeyZ'||event.key?.toLowerCase()==='z');
+  if(toggle){event.preventDefault();if(!event.repeat)setZenMode(!zenMode);}
+  else if(event.key==='Escape'&&zenMode){event.preventDefault();setZenMode(false);}
+});
 const params = new URLSearchParams(location.search);
 const actions = params.get('user-input') ?? params.get('userInput') ?? params.get('actions') ?? '';
 const played = params.get('played') ?? actions;
@@ -360,6 +422,7 @@ $('user-input').value = actions;
 game = {current:actions,played:played.startsWith(actions) ? played : actions};
 refreshModel();
 $('user-input').focus(); $('user-input').setSelectionRange(actions.length,actions.length);
+setZenMode(['1','true','on'].includes((params.get('zen')||'').toLowerCase()),false);
 </script>
 </body>
 </html>
