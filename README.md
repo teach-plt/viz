@@ -132,3 +132,18 @@ Input:
 - [shift-red2](https://teach-plt.github.io/viz/shift-red2.html?grammar=S.+E+%3A%3A%3D+E+%22-%22+E%3B%0AE.+E+%3A%3A%3D+Integer%3B&input=3+-+2+-+1&played=&user-input=)
 - [table-parse](https://teach-plt.github.io/viz/table-parse.html?grammar=S.+E+%3A%3A%3D+E+%22-%22+E%3B%0AE.+E+%3A%3A%3D+Integer%3B&input=3+-+2+-+1&played=%5B%5D&user-input=%5B%5D&focus=0)
 - [lr-gen](https://teach-plt.github.io/viz/lr-gen.html?grammar=S.+E+%3A%3A%3D+E+%22-%22+E%3B%0AE.+E+%3A%3A%3D+Integer%3B&steps=%5B%5D&tooltips=on)
+
+## Dangling else
+
+```
+SIf. S ::= "if" "(" E ")" S;
+SIfElse. S ::= "if" "(" E ")" S "else" S;
+SExp. S ::= E ";";
+EInt. E ::= Integer;
+```
+Input:
+```
+if (0) if (1) 2; else 3;
+```
+
+- [shift-red2](file:///Users/abel/Teaching/PLT/viz/shift-red2.html?grammar=SIf.+S+%3A%3A%3D+%22if%22+%22%28%22+E+%22%29%22+S%3B%0ASIfElse.+S+%3A%3A%3D+%22if%22+%22%28%22+E+%22%29%22+S+%22else%22+S%3B%0ASExp.+S+%3A%3A%3D+E+%22%3B%22%3B%0AEInt.+E+%3A%3A%3D+Integer%3B&input=if+%280%29+if+%281%29+2%3B+else+3%3B&played=.&user-input=&zen=0)
