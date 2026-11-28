@@ -112,6 +112,7 @@ body.zen-mode .panels>section{display:flex;flex-direction:column;min-height:0}bo
   <p class="notice" id="notice" role="status" aria-live="polite"></p>
   <footer><span id="copyright">Design 2026 by Andreas Abel</span><span>BSD 3-clause license</span></footer>
 </main>
+<script src="shift-red-actions.js"></script>
 <script>
 "use strict";
 const DEFAULT_GRAMMAR = `p. S ::= S "+" F;
@@ -196,44 +197,7 @@ function tokenize(input, grammar) {
   return result;
 }
 
-function canReduce(state, rule) {
-  if (state.error || state.stack.length < rule.rhs.length) return false;
-  const offset = state.stack.length - rule.rhs.length;
-  return rule.rhs.every((symbol,index) => {
-    const top = state.stack[offset + index];
-    return top.kind === symbol.kind && top.value === symbol.value;
-  });
-}
-
-function replay(actions, model) {
-  const states = [{stack:[], offset:0, position:0}], transitions = [];
-  let i = 0;
-  while (i < actions.length) {
-    const prev = states[states.length - 1];
-    let stack = prev.stack.slice(), offset = prev.offset, error = '', action, end;
-    if (actions[i] === '.') {
-      action = '.'; end = i + 1;
-      const token = model.tokens[offset];
-      if (!token) error = 'Cannot shift: the input is empty.';
-      else if (token.kind === 'unknown') error = `No grammar token matches “${token.text}”.`;
-      else { stack.push(token); offset++; }
-    } else {
-      // The first label completed while scanning left to right wins.
-      const rule = model.grammar.rules.filter(r => actions.startsWith(r.label, i)).sort((a,b) => a.label.length - b.label.length)[0];
-      if (!rule) { error = `Unknown action at character ${i + 1}: “${actions.slice(i)}”.`; action = '✗'; end = actions.length; }
-      else {
-        action = rule.label; end = i + rule.label.length;
-        if (!canReduce(prev, rule)) error = `Cannot reduce ${rule.label}: the stack must end with ${rule.rhs.map(s => s.value).join(' ') || 'ε'}.`;
-        else { stack = stack.slice(0, stack.length - rule.rhs.length); stack.push({kind:'category',value:rule.lhs,text:rule.lhs}); }
-      }
-    }
-    transitions.push({action:error ? '✗' : action, start:i, end, error});
-    states.push({stack, offset, position:error ? actions.length : end, error});
-    if (error) break;
-    i = end;
-  }
-  return {states, transitions};
-}
+const {canReduce,replay,isReplayPrefix} = ShiftRedActions;
 
 function element(tag, cls, text) { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; }
 function renderRules() {
@@ -251,7 +215,7 @@ function render() {
     $('rules').children[index].className = 'rule-row' + (canReduce(active, rule) ? '' : ' unavailable');
   });
   // Only extend from an actual action boundary. Partial labels remain errors.
-  if (!active.error && game.played.startsWith(game.current) && complete.states[activeIndex]?.position === game.current.length) {
+  if (game.played.startsWith(game.current) && isReplayPrefix(current,complete) && complete.states[activeIndex]?.position === game.current.length) {
     states.push(...complete.states.slice(activeIndex + 1));
     transitions.push(...complete.transitions.slice(activeIndex));
   }

@@ -9,6 +9,12 @@ In both shift-red apps, SPACE chooses the first available reduction, or shifts
 when no reduction is available. In `shift-red`, all three column separators
 are continuous and draggable; focused separators also support the arrow keys.
 
+Both apps use `shift-red-actions.js` to interpret action strings. Shorter labels
+are tried first, with backtracking to longer matches if a reduction or any
+later action fails. If no complete reading works, the longest executable prefix
+is shown followed by ERROR. Run the shared parser and app regression tests with
+`node --test tests/shift-red-actions.test.cjs tests/shift-red2.test.cjs`.
+
 [table-parse](table-parse.html): Run shift-reduce parsing with a computed LR parse table.
 
 [lr-gen](lr-gen.html): Build an LR automaton and its parse table interactively.

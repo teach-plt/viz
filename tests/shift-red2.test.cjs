@@ -18,6 +18,7 @@ function load(search='',app='shift-red2') {
   document={body:new Element(),listeners:{},addEventListener(k,v){this.listeners[k]=v},activeElement:null,getElementById(id){if(!elements.has(id))elements.set(id,new Element());return elements.get(id)},createElement(){return new Element()},createTextNode(text){return Object.assign(new Element(),{textContent:text})},createDocumentFragment(){return Object.assign(new Element(),{fragment:true})}};
   const window={innerWidth:1000,innerHeight:700,listeners:{},addEventListener(k,v){this.listeners[k]=v}};
   const context=vm.createContext({window,document,URL,URLSearchParams,location:{search,href:'file:///test/'+app+'.html'+search}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../shift-red-actions.js'),'utf8'),context);
   vm.runInContext(appScript,context);
   return {field:id=>document.getElementById(id),run:code=>vm.runInContext(code,context),edit(id,text){const field=elements.get(id);field.focus();field.value=text;field.selectionStart=field.selectionEnd=text.length;field.listeners.input();return field.value},available(){return elements.get('grammar-highlight').children.filter(c=>c.className==='grammar-rule available').map(c=>c.children[0].textContent)}};
 }
@@ -165,3 +166,33 @@ test('shift-red has three independent splitters with bounded widths and responsi
   page.field('label-divider').listeners.keydown({key:'Home',preventDefault(){}});assert.equal(page.field('rule-panel').style['--label-width'],'40px');
   page.field('action-divider').listeners.keydown({key:'End',preventDefault(){}});assert.ok(Math.abs(parseFloat(page.field('history-panel').style['--action-width'])-54)<1e-8);
 });
+
+for(const app of ['shift-red','shift-red2']) {
+  test(app+' dangling-else labels backtrack, accept, undo, and round-trip via SAVE',()=>{
+    const grammar='SIf. S ::= "if" "(" E ")" S;\nSIfElse. S ::= "if" "(" E ")" S "else" S;\nSExp. S ::= E ";";\nEInt. E ::= Integer;';
+    const input='if (0) if (1) 2; else 3;';
+    const actions='...EInt....EInt..EInt.SExp..EInt.SExpSIfElse';
+    const page=load('?grammar='+encodeURIComponent(grammar)+'&input='+encodeURIComponent(input),app);
+    page.edit('user-input',actions);
+    assert.equal(page.field('user-input').attributes['aria-invalid'],'false');
+    assert.deepEqual(Array.from(page.run('replay(game.current,game).transitions.slice(-1).map(t=>t.action)')),['SIfElse']);
+    page.edit('user-input',actions+'SIf');
+    assert.equal(page.field('status').textContent,'Accepted · parse complete');
+    page.edit('user-input',actions);
+    const rows=app==='shift-red'?'trace':'history';
+    assert.equal(page.field(rows).children.filter(r=>r.className.includes('future')).length,1);
+    page.field('save').listeners.click();const restored=load(new URL(page.field('url').value).search,app);
+    assert.equal(restored.run('game.current'),actions);assert.equal(restored.run('game.played'),actions+'SIf');
+    assert.equal(restored.field('user-input').attributes['aria-invalid'],'false');
+    page.edit('user-input',actions+'SIf');assert.equal(page.field('status').textContent,'Accepted · parse complete');
+  });
+  test(app+' history never appends future states from a different interpretation',()=>{
+    const grammar='a. A ::= "z"; bx. B ::= A; ab. C ::= "z"; x. D ::= C; y. S ::= D;';
+    const page=load('?grammar='+encodeURIComponent(grammar)+'&input=z',app);
+    page.edit('user-input','.abxy');page.edit('user-input','.abx');
+    assert.equal(page.field('user-input').attributes['aria-invalid'],'false');
+    assert.equal(page.field(app==='shift-red'?'trace':'history').children.filter(r=>r.className.includes('future')).length,0);
+    assert.equal(page.run('replay(game.current,game).states.at(-1).stack.at(-1).value'),'B');
+    page.edit('user-input','.abxy');assert.equal(page.run('replay(game.current,game).states.at(-1).stack.at(-1).value'),'S');
+  });
+}
